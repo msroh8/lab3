@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختبر البتات التفاعلي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&family=Fira+Code:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an electronics bench for juniors; playful, concrete, every bit is a lamp.
+   IDEA: a breadboard with eight LEDs; each station is a chip plugged into the board.
+   PICTURE: the score shown as lit LEDs in the header, and LED rows the student switches in every station.
+   COLOUR and TYPE: pale board grey, charcoal ink, LED red when lit, one electric blue for actions; Cairo titles, Noto Sans Arabic body, Fira Code (no ligatures).
+   LAYOUT: board header with LED score; chip-pin station strip; station bench + side feedback column; reference cards and flashcards below. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#efece6,#121316);--panel:light-dark(#fbfaf7,#1b1d22);--ink:light-dark(#1d1f24,#eceef2);--soft:light-dark(#5d6068,#a3a7b0);
+  --line:light-dark(#d9d5cc,#2c2f36);--led:#ff3b30;--ledOff:light-dark(#d4cfc4,#34363d);--blue:#2457ff;--blueSoft:light-dark(#e6ecff,#1a2550);
+  --good:#1f9d55;--goodBg:light-dark(#e8f8ef,#0f2a1c);--bad:#e5484d;--badBg:light-dark(#fdecec,#2c1416);--gold:#e0a100;
+  --code:#1d1f24;--codeInk:#e9ebef}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cairo{font-family:"Cairo","Noto Sans Arabic",sans-serif}
+code,pre,.chip,.slot,.mono{font-family:"Fira Code",ui-monospace,monospace;font-variant-ligatures:none}
+code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.9em;unicode-bidi:isolate}
+button{font:inherit}
+/* header board */
+.board{background:var(--code);color:#eceef2;padding:clamp(20px,3vw,34px) max(5vw,16px) 22px;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.5px);background-size:18px 18px}
+.bwrap{max-width:1300px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.board h1{margin:0;font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:800}
+.board p{margin:8px 0 0;color:#c4c8d0;max-width:62ch}
+.hud{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px;font-size:15px}
+.tag{background:#2b2e35;border-radius:8px;padding:4px 10px;font-weight:600}
+.tag b{font-family:"Fira Code",monospace;color:#ffd166}
+.lk{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;min-height:32px}
+.hbtn{min-height:38px;border-radius:9px;border:0;background:var(--blue);color:#fff;font-weight:600;padding:0 14px;cursor:pointer}
+.hbtn:disabled{opacity:.4;cursor:not-allowed}
+.scorebox{background:#16181c;border:1px solid #30333b;border-radius:16px;padding:16px 18px}
+.scorebox .lbl{font-size:13px;color:#a3a7b0;display:flex;justify-content:space-between}
+.bigleds{display:flex;gap:6px;direction:ltr;justify-content:space-between;margin:12px 0 6px}
+.bigleds span{flex:1;aspect-ratio:1;max-width:38px;border-radius:50%;background:#34363d;box-shadow:inset 0 -3px 0 rgba(0,0,0,.35);transition:background .3s,box-shadow .3s}
+.bigleds span.on{background:var(--led);box-shadow:0 0 14px 2px rgba(255,59,48,.65),inset 0 -3px 0 rgba(0,0,0,.25)}
+.bigleds.small span{max-width:30px}
+.scorebox .val{font:700 28px "Fira Code",monospace;color:#ffd166;direction:ltr;text-align:left}
+/* chip strip */
+.strip{max-width:1300px;margin:0 auto;padding:18px max(5vw,16px) 0;display:flex;gap:10px;overflow-x:auto}
+.pin{flex:none;border:2px solid var(--ink);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 14px 8px;min-height:52px;cursor:pointer;text-align:start;position:relative}
+.pin::before{content:"";position:absolute;top:-8px;inset-inline:12px;height:6px;background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 10px)}
+.pin small{display:block;font-size:12px;color:var(--soft)}
+.pin b{font-family:"Cairo",sans-serif}
+.pin[aria-current=true]{background:var(--ink);color:var(--bg)}.pin[aria-current=true] small{color:var(--bg);opacity:.75}
+.pin .st{color:var(--gold);font-size:13px;margin-inline-start:6px}
+/* layout */
+.lab{max-width:1300px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.42fr);gap:22px;padding:22px max(5vw,16px) 40px;align-items:start}
+.bench{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,28px)}
+.bench h2{margin:0;font-size:26px;line-height:1.2}
+.bench .src{color:var(--soft);font-size:14px;margin-bottom:6px}
+.bench p{margin:8px 0}
+.task{margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
+.task h3{margin:0 0 8px;font-size:19px}
+.goal{display:inline-flex;gap:8px;align-items:center;background:var(--blueSoft);color:var(--blue);font-weight:700;border-radius:10px;padding:6px 12px;margin:4px 0 10px}
+.goal b{font-family:"Fira Code",monospace;font-size:20px}
+.reg{display:grid;grid-template-columns:56px minmax(0,1fr) 96px;gap:6px 12px;align-items:center;direction:ltr;margin:10px 0}
+.reg .nm{font:700 15px "Fira Code",monospace;color:var(--soft);min-width:48px;text-align:right}
+.reg .dec{font:700 18px "Fira Code",monospace;min-width:64px}
+.row8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.guess{display:flex;gap:10px;align-items:center;direction:ltr;margin:6px 0}
+.guess code{font-size:16px;padding:6px 10px}
+.expr{flex:1;min-height:48px;border-radius:10px;border:2px solid var(--ink);background:var(--code);color:#ffd166;font:700 18px "Fira Code",monospace;padding:0 14px;font-variant-ligatures:none}
+.expr:focus{outline:none;border-color:var(--blue)}
+.tt td.y{color:var(--good);font-weight:700}.tt td.n{color:var(--bad);font-weight:700}
+.boxlog{overflow-x:auto}.boxlog .tt{min-width:420px}
+.experr{color:var(--bad);font-size:14px;margin:4px 0}
+.hints{margin-top:12px;border-inline-start:4px solid var(--blue);padding:4px 12px;background:var(--blueSoft);border-radius:8px}
+.hints p{margin:6px 0}
+.vin{display:inline-flex;gap:6px;align-items:center;direction:ltr}
+.vin input{width:150px;min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:700 16px "Fira Code",monospace;padding:0 10px}
+.pv{font:12px "Fira Code",monospace;color:var(--soft);text-align:center}
+.led{aspect-ratio:1;width:100%;max-width:58px;justify-self:center;border-radius:50%;border:2px solid transparent;background:var(--ledOff);color:transparent;cursor:pointer;position:relative;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12);font:700 14px "Fira Code",monospace;transition:background .15s,box-shadow .15s}
+.led.on{background:var(--led);color:#fff;box-shadow:0 0 16px 2px rgba(255,59,48,.55),inset 0 -4px 0 rgba(0,0,0,.18)}
+.led.ro{cursor:default}
+.led.wrong{border-color:var(--bad);animation:shake .4s}
+.led.right{border-color:var(--good)}
+.led span{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink)}
+.led.on span{color:#fff}
+.bitnum{font:11px "Fira Code",monospace;color:var(--soft);text-align:center}
+.ops{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.mcq{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:8px}
+.opt{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;min-height:48px;cursor:pointer;font-weight:600;text-align:center}
+.opt:hover{border-color:var(--blue)}
+.opt.right{border-color:var(--good);background:var(--goodBg)}.opt.wrong{border-color:var(--bad);background:var(--badBg)}
+.opt:disabled{cursor:default}
+.tt{border-collapse:collapse;direction:ltr;font:14px "Fira Code",monospace;margin:6px 0}
+.tt td,.tt th{border:1px solid var(--line);padding:3px 10px;text-align:center}
+.tt th{background:var(--bg);font:600 13px "Noto Sans Arabic",sans-serif}
+.stepbar{display:flex;gap:6px;margin:6px 0 12px;flex-wrap:wrap}
+.stepbar span{font-size:13px;border-radius:20px;padding:3px 10px;background:var(--bg);color:var(--soft);border:1px solid var(--line)}
+.stepbar span.now{background:var(--blue);color:#fff;border-color:var(--blue)}
+.stepbar span.ok{background:var(--goodBg);color:var(--good);border-color:var(--good)}
+.shiftview{direction:ltr;display:grid;gap:6px;margin-top:10px}
+/* code panel */
+.cpanel{background:var(--code);color:var(--codeInk);border-radius:14px;margin-top:10px;overflow:hidden}
+.cpanel .hd{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid #30333b;align-items:center}
+.cpanel .hd i{width:10px;height:10px;border-radius:50%;background:#3a3d45}
+.cpanel .hd span{margin-inline-start:auto;font:12px "Fira Code",monospace;color:#8a8f99;direction:ltr}
+.cpanel pre{margin:0;padding:14px 16px 18px;overflow-x:auto;font-size:15px;line-height:2.05;direction:ltr;text-align:left}
+.kw{color:#7cb6ff}.pp{color:#8a8f99}.str{color:#ffd166}.cm{color:#7f8792}
+.slot{display:inline-block;vertical-align:middle;min-width:64px;height:32px;margin:0 2px;padding:0 10px;border:2px dashed #ffd166;border-radius:8px;background:rgba(255,209,102,.08);color:#ffd166;font-weight:700;font-size:14px;cursor:pointer;line-height:28px;text-align:center}
+.slot:hover,.slot.hover{background:rgba(255,209,102,.24)}
+.slot.fill{min-width:0;border-style:solid;background:#ffd166;color:#1d1f24;cursor:default;animation:pop .35s}
+.slot.badx{border-color:var(--bad);background:rgba(229,72,77,.2);color:#ffb3b5;animation:shake .4s}
+.tray{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 14px;min-height:44px;font-size:15px;font-weight:700;cursor:grab;touch-action:none;user-select:none;direction:ltr;box-shadow:0 3px 0 var(--line)}
+.chip.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.used{display:none}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;border:2px solid #1d1f24;background:#ffd166;color:#1d1f24;border-radius:10px;padding:8px 14px;font:700 15px "Fira Code",monospace;direction:ltr;box-shadow:0 12px 24px -8px rgba(0,0,0,.45)}
+.fill-in{width:auto;min-width:3ch;max-width:24ch;height:30px;border-radius:6px;border:2px solid #ffd166;background:#2b2e35;color:#ffd166;font:700 14px "Fira Code",monospace;padding:0 6px;direction:ltr;text-align:center}
+.fill-in.ok{border-color:var(--good);background:#16301f;color:#8ff0b8}.fill-in.no{border-color:var(--bad);background:#3a1416;color:#ffb3b5}
+textarea.editor{width:100%;min-height:200px;border-radius:12px;border:2px solid #30333b;background:var(--code);color:var(--codeInk);font:15px/1.9 "Fira Code",monospace;padding:12px 14px;direction:ltr;text-align:left;resize:vertical;font-variant-ligatures:none}
+textarea.editor:focus{outline:none;border-color:var(--blue)}
+.lvls{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.lvls button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:4px 14px;min-height:40px;cursor:pointer;font-weight:600}
+.lvls button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.lvls button:disabled{opacity:.45;cursor:not-allowed}
+.timer{font:700 20px "Fira Code",monospace;color:var(--blue)}
+/* side */
+.side{position:sticky;top:12px;display:grid;gap:14px}
+.fb{border-radius:14px;padding:14px 16px;border:1px solid var(--line);background:var(--panel);min-height:110px;animation:rise .25s}
+.fb .t{font-weight:700;font-size:17px;display:flex;gap:8px;align-items:center}
+.fb .ic{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:14px;flex:none;background:var(--ink);color:var(--bg)}
+.fb .pts{margin-inline-start:auto;font:700 14px "Fira Code",monospace}
+.fb.ok{background:var(--goodBg);border-color:var(--good)}.fb.ok .ic{background:var(--good);color:#fff}.fb.ok .pts{color:var(--good)}
+.fb.bad{background:var(--badBg);border-color:var(--bad)}.fb.bad .ic{background:var(--bad);color:#fff}.fb.bad .pts{color:var(--bad)}
+.fb p{margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats b{display:block;font:700 22px "Fira Code",monospace}
+.stats span{font-size:12px;color:var(--soft)}
+.log{list-style:none;margin:0;padding:0;font-size:14px;color:var(--soft)}
+.log li{padding:5px 0;border-top:1px solid var(--line);display:flex;gap:8px}
+.log .y{color:var(--good)}.log .n{color:var(--bad)}
+.done{margin-top:18px;border:2px solid var(--good);background:var(--goodBg);border-radius:14px;padding:16px 18px;animation:rise .3s}
+.done h3{margin:0 0 6px;font-size:20px}
+.stars{font-size:30px;letter-spacing:4px;color:var(--gold);line-height:1}.stars .off{color:var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.repst{font-size:14px;color:var(--soft);margin-top:8px}
+/* reference */
+.ref{max-width:1300px;margin:0 auto;padding:clamp(28px,4vw,56px) max(5vw,16px);border-top:1px solid var(--line)}
+.ref>h2{font-size:clamp(26px,3.2vw,36px);margin:0 0 6px;line-height:1.15}
+.ref>.lead{color:var(--soft);margin:0 0 20px;max-width:72ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.flash{perspective:900px;height:150px;cursor:pointer;border:0;background:none;padding:0;color:inherit}
+.flash .in{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.flash.flip .in{transform:rotateY(180deg)}
+.flash .f,.flash .b{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;display:grid;place-items:center;padding:12px;text-align:center}
+.flash .f{background:var(--panel);border:2px solid var(--ink)}
+.flash .f b{font-family:"Cairo",sans-serif;font-size:19px;display:block}
+.flash .f small{color:var(--soft);display:block;font-size:13px}
+.flash .b{background:var(--code);color:#ffd166;transform:rotateY(180deg);font:700 17px "Fira Code",monospace;direction:ltr}
+.flash .b small{display:block;color:#c4c8d0;font:13px "Noto Sans Arabic",sans-serif;direction:rtl;margin-top:6px}
+.flash.extra .f{border-style:dashed}
+.badge{display:inline-block;font-size:11px;background:var(--blueSoft);color:var(--blue);border-radius:10px;padding:0 8px;margin-top:4px}
+.gcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:30px}
+.gcols h3{font-size:20px;margin:0 0 10px}
+table.rt{border-collapse:collapse;width:100%;font-size:15px}
+.rt th,.rt td{border:1px solid var(--line);padding:6px 10px;text-align:start}
+.rt th{background:var(--panel)}
+.rules{margin:0;padding-inline-start:22px}.rules li{margin-bottom:8px}
+.foot{background:var(--code);color:#eceef2;text-align:center;padding:22px 16px 84px}
+.foot b{display:block;font-size:20px;font-family:"Cairo",sans-serif}.foot span{opacity:.75}
+/* modal */
+.modal{position:fixed;inset:0;z-index:80;background:rgba(18,19,22,.65);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.mcard{width:min(460px,100%);background:var(--panel);color:var(--ink);border-radius:16px;padding:26px 24px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);border-top:8px solid var(--led)}
+.mcard h2{margin:0 0 6px;font-size:26px}
+.mcard p,.mcard ul{color:var(--soft);font-size:15px}
+.mcard ul{padding-inline-start:20px;margin:0 0 12px}
+.mcard label{display:block;font-weight:600;margin-bottom:6px}
+.mcard input{width:100%;min-height:48px;font-size:16px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.mcard input:focus{outline:none;border-color:var(--blue)}
+.mcard .err{color:var(--bad);min-height:22px;margin:6px 0 8px;font-size:14px}
+.mcard .btn{width:100%}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:70}
+.pin:focus-visible,.btn:focus-visible,.opt:focus-visible,.led:focus-visible,.chip:focus-visible,.slot:focus-visible,.flash:focus-visible,.lk:focus-visible,.hbtn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+@keyframes pop{50%{transform:scale(1.08)}}
+@keyframes rise{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:none}}
+/* report */
+#stage{position:fixed;left:-12000px;top:0;width:794px;pointer-events:none}
+#printArea{display:none}
+.rep{width:794px;background:#fff;color:#1d1f24;padding:42px 48px 36px;font:15px/1.65 "Noto Sans Arabic",Arial,sans-serif;direction:rtl}
+.rep .rh{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1d1f24;padding-bottom:12px;margin-bottom:16px}
+.rep .rh h1{margin:0;font:800 26px/1.15 "Cairo",sans-serif}
+.rep .rh .sub{font-size:14px;color:#555}
+.rep .rtag{background:#ff3b30;color:#fff;padding:4px 12px;border-radius:20px;font-weight:700;font-size:14px}
+.rep .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-bottom:16px}
+.rep .rs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.rep .rs div{border:1.5px solid #d9d5cc;border-radius:10px;padding:8px 10px}
+.rep .rs span{display:block;font-size:12.5px;color:#555}
+.rep .rs b{font-size:22px;line-height:1.2}
+.rep .grade{border-radius:12px;padding:12px 16px;margin-bottom:18px;border:2px solid}
+.rep .grade b{font-size:18px;display:block}
+.rep .g0{background:#e8f8ef;border-color:#1f9d55}.rep .g1{background:#f1f8ea;border-color:#79a83b}.rep .g2{background:#fff8e6;border-color:#d39b1c}.rep .g3{background:#fdecec;border-color:#e5484d}
+.rep h2{font:700 18px "Cairo",sans-serif;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid #d9d5cc}
+.rep table{width:100%;border-collapse:collapse;font-size:14px}
+.rep th,.rep td{border:1px solid #d0ccc2;padding:6px 8px;text-align:right;vertical-align:top}
+.rep th{background:#f3f1ec}.rep td.c{text-align:center}
+.rep code{font-family:"Fira Code",Consolas,monospace;background:#f3f1ec;border:1px solid #e2ded5;border-radius:4px;padding:0 4px;font-size:13px;unicode-bidi:isolate;direction:ltr}
+.rep .li{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.rep .n{flex:none;width:24px;height:24px;border-radius:50%;background:#1d1f24;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:24px;margin-top:2px}
+.rep .n.dot{width:8px;height:8px;margin:9px 8px 0;background:#ff3b30}
+.rep .msg{color:#444a52}.rep .wr{color:#b4232a;font-weight:700}.rep .none{color:#1f7a45;font-weight:600}
+.rep pre{direction:ltr;text-align:left;background:#f6f5f1;border:1px solid #e2ded5;border-radius:8px;padding:10px 14px;font:13px/1.6 "Fira Code",Consolas,monospace;margin:0;white-space:pre}
+.rep .ft{margin-top:22px;border-top:2px solid #1d1f24;padding-top:10px;text-align:center}
+.rep .ft b{display:block;font-size:17px}
+@media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block}body.printing .rep{width:auto;padding:0;break-after:page}}
+.flash .b,.expr,.ghost,.scorebox .val,.goal b,.fill-in,.reg .nm,.reg .dec,.led,.tt,.pv,.bitnum,.timer,.stats b,.fb .pts,.vin input,.tag b,.rep code,.rep pre,.cpanel pre,code,pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.cardbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+
+.fab{position:fixed;bottom:18px;left:18px;z-index:60;min-height:52px;padding:0 22px;border-radius:30px;border:2px solid #ffd166;background:var(--code);color:#ffd166;font:800 16px "Cairo",sans-serif;cursor:pointer;box-shadow:0 10px 24px -8px rgba(0,0,0,.6)}
+.solv{position:fixed;inset:0;z-index:85;background:rgba(10,11,13,.72);display:grid;place-items:center;padding:14px;overflow:auto}
+.solv[hidden]{display:none}
+.svbox{width:min(900px,100%);display:grid;gap:12px}
+.monitor{display:grid;justify-items:center}
+.bezel{width:100%;background:#2a2c31;border-radius:18px;padding:12px 12px 16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08)}
+.mbar{display:flex;align-items:center;gap:10px;padding:0 4px 10px;color:#a3a7b0;font-size:14px}
+.mbar i{width:11px;height:11px;border-radius:50%;background:#ff5f57;display:inline-block;margin-inline-end:4px}.mbar i+i{background:#febc2e}.mbar i+i+i{background:#28c840}
+.mbar span{flex:1;text-align:center;font-family:"Cairo",sans-serif;color:#d7dae0}
+.mbar button{width:36px;height:32px;border-radius:8px;border:0;background:#3a3d44;color:#fff;font-size:18px;cursor:pointer}
+.screen{height:min(50vh,420px);overflow:auto;background:#0d0f12;border-radius:10px;padding:14px 16px;font:15px/1.75 "Fira Code",monospace;color:#e9ebef;text-align:left;font-variant-ligatures:none;box-shadow:inset 0 0 40px rgba(0,0,0,.6)}
+.screen .ln{white-space:pre;min-height:1.75em}
+.screen .note{color:#c9ced8}.screen .out{color:#7ee787}
+.screen .typing::after{content:"";display:inline-block;width:9px;height:1.1em;background:#ffd166;vertical-align:-3px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.stand{width:120px;height:26px;background:linear-gradient(#2a2c31,#1d1f24);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+.say{background:var(--panel);border-radius:14px;padding:12px 16px;border-inline-start:6px solid #ffd166}
+.say span{font-size:13px;color:var(--soft)}.say p{margin:4px 0 0;font-size:17px;line-height:1.7}
+.svctrl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.svctrl .btn{min-height:42px;padding:0 14px;font-size:14px}.svctrl .btn.alt{background:var(--panel);border-color:var(--panel)}
+.svconf{background:var(--panel);border-radius:16px;padding:22px;border-top:8px solid #ffd166;max-width:520px;justify-self:center}
+.svconf h3{margin:0 0 8px;font-size:22px}.svconf p{margin:0 0 14px;color:var(--soft)}
+@media (max-width:600px){.fab{bottom:12px;left:12px;min-height:48px;font-size:15px}.screen{font-size:12.5px;height:46vh;padding:10px}.say p{font-size:15px}}
+@media (prefers-reduced-motion:reduce){.screen .typing::after{animation:none}}
+@media (max-width:980px){.bwrap{grid-template-columns:minmax(0,1fr)}.lab{grid-template-columns:minmax(0,1fr)}.side{position:static}.gcols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.row8{gap:5px}.reg{grid-template-columns:34px minmax(0,1fr) 58px;gap:4px 6px}.reg .nm{min-width:0;font-size:13px}.reg .dec{min-width:0;font-size:14px}.cpanel pre{font-size:13.5px}.bigleds span{max-width:30px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="modal" id="nameBox" role="dialog" aria-modal="true" aria-labelledby="nmT" hidden>
+  <form class="mcard" id="nameForm" novalidate>
+    <h2 id="nmT">أهلًا في مختبر البتات</h2>
+    <p>كل بت مصباح: مضاء = 1، مطفأ = 0. أمامك ثماني محطات.</p>
+    <ul>
+      <li>كل خطوة صحيحة +10، وكل خطأ −3.</li>
+      <li>نقاطك تظهر بالنظام الثنائي على مصابيح اللوحة.</li>
+      <li>بعد كل محطة يصدر لك تقرير PDF.</li>
+    </ul>
+    <label for="nm">اسم الطالب</label>
+    <input id="nm" autocomplete="name" maxlength="60">
+    <p class="err" id="nmErr" aria-live="polite"></p>
+    <button class="btn blue" type="submit">شغّل اللوحة</button>
+  </form>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<header class="board">
+  <div class="bwrap">
+    <div>
+      <h1>مختبر البتات التفاعلي</h1>
+      <p>عمليات البتات في <bdi dir="ltr">C++</bdi>: النظام الثنائي، والمكمّل الثنائي، وعمليات AND و OR و XOR و NOT، والإزاحة، ثم الكود والمسائل وطرق حفظه.</p>
+      <div class="hud" id="hud"></div>
+    </div>
+    <div class="scorebox" aria-live="polite">
+      <div class="lbl"><span>نقاطك بالنظام الثنائي</span><span id="scoreStars"></span></div>
+      <div class="bigleds" id="bigleds"></div>
+      <div class="val" id="scoreVal"></div>
+    </div>
+  </div>
+</header>
+<nav class="strip" id="strip" aria-label="المحطات"></nav>
+
+<main class="lab">
+  <section class="bench" id="bench" aria-live="polite"></section>
+  <aside class="side">
+    <div class="fb" id="fb"></div>
+    <div class="card"><h3>هذه المحطة</h3><div class="stats" id="stats"></div></div>
+    <div class="card"><h3>آخر المحاولات</h3><ul class="log" id="log"></ul></div>
+  </aside>
+</main>
+
+<section class="ref" id="ref">
+  <h2>بطاقات الحفظ: اضغط البطاقة لترى الكود</h2>
+  <p class="lead">جرّب أن تتذكر الكود قبل أن تقلب البطاقة. البطاقات المنقّطة إضافية من صفحة «حيل البتات»، وليست من هذا الدرس.</p>
+  <div class="cardbar"><button class="btn alt" id="flipAll" type="button">اقلب كل البطاقات</button><button class="btn alt" id="hideAll" type="button">أخفِ الأكواد</button></div>
+  <div class="cards" id="cards"></div>
+  <div class="gcols">
+    <div>
+      <h3>جدول العمليات</h3>
+      <table class="rt">
+        <thead><tr><th>العملية</th><th>الاسم</th><th>القاعدة</th><th>6 و 10</th></tr></thead>
+        <tbody>
+          <tr><td><code dir="ltr">&amp;</code></td><td>AND</td><td>1 إذا كان البتان 1</td><td><code dir="ltr">6 &amp; 10 = 2</code></td></tr>
+          <tr><td><code dir="ltr">|</code></td><td>OR</td><td>1 إذا كان أحدهما 1</td><td><code dir="ltr">6 | 10 = 14</code></td></tr>
+          <tr><td><code dir="ltr">^</code></td><td>XOR</td><td>1 إذا اختلفا</td><td><code dir="ltr">6 ^ 10 = 12</code></td></tr>
+          <tr><td><code dir="ltr">~</code></td><td>NOT</td><td>يقلب كل بت</td><td><code dir="ltr">(unsigned char)~6 = 249</code></td></tr>
+          <tr><td><code dir="ltr">&lt;&lt;</code></td><td>إزاحة يسار</td><td>كل خطوة = ×2</td><td><code dir="ltr">6 &lt;&lt; 1 = 12</code></td></tr>
+          <tr><td><code dir="ltr">&gt;&gt;</code></td><td>إزاحة يمين</td><td>كل خطوة = ÷2 بلا كسور</td><td><code dir="ltr">10 &gt;&gt; 1 = 5</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>تعليمات مهمة</h3>
+      <ol class="rules">
+        <li><strong>البت رقم i قيمته 2 أس i:</strong> 1، 2، 4، 8، 16، 32، 64، 128، والترقيم يبدأ من اليمين بالرقم 0.</li>
+        <li><strong>لا تخلط <code dir="ltr">&amp;</code> بـ <code dir="ltr">&amp;&amp;</code>:</strong> الأولى تعمل على البتات وتعطي عددًا، والثانية للشروط وتعطي صحيح أو خطأ. وكذلك <code dir="ltr">|</code> و <code dir="ltr">||</code>.</li>
+        <li><strong>ضع الأقواس دائمًا:</strong> <code dir="ltr">((x &gt;&gt; i) &amp; 1)</code>، لأن ترتيب أولوية العمليات قد يفاجئك.</li>
+        <li><strong>السالب = اقلب وأضف واحدًا:</strong> <code dir="ltr">-x == ~x + 1</code>، والبت الأعلى 1 يعني عددًا سالبًا.</li>
+        <li><strong>عند العمل على البتات الخام</strong> استخدم نوعًا بلا إشارة مثل <code dir="ltr">uint32_t</code>، لأن الإزاحة يمينًا في الأعداد السالبة تنسخ بت الإشارة.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<button class="fab" id="fab" type="button">محرك الحلول ▶</button>
+<div class="solv" id="solv" hidden role="dialog" aria-modal="true" aria-labelledby="svT">
+  <div class="svbox">
+    <div class="svconf" id="svConfirm">
+      <h3>هل تريد رؤية الحل؟</h3>
+      <p>حاول أولًا، فالتعلم يحدث أثناء المحاولة. إذا عرضت الحل يُخصم 5 نقاط، ولا تزيد نجوم المحطة على نجمتين، ويُسجَّل ذلك في تقريرك. بعدها نفّذ الحل بنفسك.</p>
+      <div class="row"><button class="btn blue" id="svYes" type="button">اعرض الحل</button><button class="btn alt" id="svNo" type="button">سأحاول مرة أخرى</button></div>
+    </div>
+    <div id="svMain" hidden>
+      <div class="monitor"><div class="bezel"><div class="mbar"><i></i><i></i><i></i><span id="svT">محرك الحلول</span><button id="svX" type="button" aria-label="إغلاق">×</button></div>
+        <div class="screen" id="svScreen" dir="ltr" aria-live="off"></div></div><div class="stand"></div></div>
+      <div class="say" aria-live="polite"><span id="svStep"></span><p id="svSay"></p></div>
+      <div class="svctrl"><button class="btn alt" id="svPause" type="button">إيقاف مؤقت</button><button class="btn alt" id="svSpeed" type="button">السرعة ×1</button><button class="btn alt" id="svSkip" type="button">اعرض الكل</button><button class="btn alt" id="svReplay" type="button">أعد من البداية</button><button class="btn blue" id="svClose" type="button">فهمت، سأحلها بنفسي</button></div>
+    </div>
+  </div>
+</div>
+<div id="stage" aria-hidden="true"></div>
+<div id="printArea"></div>
+<footer class="foot"><b>المدرب: محمد مجممي</b><span>معلوماتية - 1</span></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = t => esc(t).replace(/`([^`]+)`/g, '<code dir="ltr">$1</code>');
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const bitsOf = v => Array.from({length:8}, (_, i) => (v >> i) & 1);
+const valOf = b => b.reduce((a, x, i) => a + (x << i), 0);
+const bin8 = v => bitsOf(v).slice().reverse().join('');
+
+/* ---------- code-fill parts (stations 5 and 6) ---------- */
+const CF = {
+  print: { file:"bits.cpp",
+    code:["#include <iostream>","using namespace std;","","void printBits(int x) {","    for (int i = {1}; i >= 0; i--)","        cout << ((x {2} i) {3} 1);","    cout << endl;","}","","int main() {","    int a = 6, b = 10;","    printBits(a & b);    // AND","    printBits(a {4} b);    // OR","    printBits(a {5} b);    // XOR","    printBits((unsigned char){6}a);","    printBits(a << 1);","    printBits(b >> 1);","    return 0;","}"],
+    blanks:{
+      1:{ans:"7",ok:"نبدأ من البت 7، وهو أعلى بت في 8 بتات، حتى نطبع من اليسار إلى اليمين.",hint:"البتات الثمانية أرقامها من 0 إلى 7، ونطبع من الأعلى.",wrong:{"8":"8 بتات أرقامها من 0 إلى 7، فلا يوجد بت رقم 8.","0":"لو بدأنا من 0 لطبعنا البتات مقلوبة. نبدأ من الأعلى."}},
+      2:{ans:">>",ok:"`x >> i` تنزل البت رقم i إلى أقصى اليمين.",hint:"نريد إنزال البت رقم i إلى الموضع 0.",wrong:{"<<":"`<<` تحرك لليسار. نحتاج إنزال البت إلى اليمين."}},
+      3:{ans:"&",ok:"`& 1` تُبقي آخر بت فقط، فيكون الناتج 0 أو 1.",hint:"نريد أن نبقي آخر بت فقط.",wrong:{"&&":"`&&` للشروط وتعطي صحيح أو خطأ. على البتات نستخدم `&`.","|":"`| 1` تجعل آخر بت 1 دائمًا، ولا تقرؤه."}},
+      4:{ans:"|",ok:"`|` هي OR: البت 1 إذا كان أحدهما 1.",hint:"التعليق يقول OR.",wrong:{"||":"`||` للشروط. عملية OR على البتات هي `|`.","^":"`^` هي XOR، والتعليق يقول OR."}},
+      5:{ans:"^",ok:"`^` هي XOR: البت 1 إذا اختلف البتان.",hint:"التعليق يقول XOR.",wrong:{"|":"`|` هي OR، والتعليق يقول XOR."}},
+      6:{ans:"~",ok:"`~` تقلب كل البتات، والتحويل إلى `unsigned char` يُظهر آخر 8 بتات.",hint:"نريد قلب كل بتات a.",wrong:{"!":"`!` منطقية تعطي 0 أو 1 فقط. لقلب كل البتات نستخدم `~`.","-":"`-a` تعطي سالب العدد، وهو يساوي `~a + 1`، لا `~a`."}}},
+    opts:["7","8","0",">>","<<","&","&&","|","||","^","~","!","-"]},
+  bact: { file:"raising_bacteria.cpp", title:"Raising Bacteria · Codeforces 579A",
+    text:"كل صباح تستطيع وضع أي عدد من البكتيريا في الصندوق، وكل ليلة تنقسم كل بكتيريا إلى اثنتين. أقل عدد تضعه حتى ترى x بكتيريا في لحظة ما هو عدد البتات المفعّلة في x.",
+    ex:[["5","2"],["8","1"]],
+    code:["#include <iostream>","using namespace std;","","int main() {","    int x, cnt = 0;","    cin >> x;","    while (x > 0) {","        cnt += x {1} 1;","        x = x {2} 1;","    }","    cout << cnt;","    return 0;","}"],
+    blanks:{
+      1:{ans:"&",ok:"`x & 1` تعطي آخر بت: 1 إذا كان مفعّلًا، فنضيفه إلى العدّاد.",hint:"نريد قراءة آخر بت في x.",wrong:{"|":"`x | 1` تعطي x نفسه بعد تشغيل آخر بت، لا آخر بت.","^":"`x ^ 1` تقلب آخر بت ولا تقرؤه."}},
+      2:{ans:">>",ok:"`x >> 1` تحذف آخر بت وتنقل الباقي يمينًا، فنفحص البت التالي.",hint:"بعد فحص آخر بت نريد التخلص منه.",wrong:{"<<":"`<<` تضيف بتًا من اليمين وتكبّر العدد، فلن تنتهي الحلقة."}}},
+    opts:["&","|","^",">>","<<"]},
+  lock: { file:"combination_lock.cpp", title:"Petr and a Combination Lock · Codeforces 1097B",
+    text:"قفل يبدأ عند 0 درجة، ونديره n مرة بزوايا معلومة، وكل مرة إما مع عقارب الساعة أو عكسها. هل يمكن أن يعود إلى 0؟ نجرب كل الاحتمالات بقناع: البت i = 1 يعني الدوران i مع العقارب.",
+    ex:[["3\n10 20 30","YES"],["3\n10 10 10","NO"]],
+    code:["#include <iostream>","using namespace std;","","int main() {","    int n;","    cin >> n;","    int a[15];","    for (int i = 0; i < n; i++)","        cin >> a[i];","    for (int mask = 0; mask < ({1} << n); mask++) {","        int sum = 0;","        for (int i = 0; i < n; i++) {","            if ((mask {2} i) & 1)","                sum += a[i];","            else","                sum -= a[i];","        }","        if (sum % 360 == {3}) {","            cout << \"YES\";","            return 0;","        }","    }","    cout << \"NO\";","    return 0;","}"],
+    blanks:{
+      1:{ans:"1",ok:"`1 << n` تساوي 2 أس n، وهو عدد كل الاحتمالات.",hint:"عدد الاحتمالات لـ n دوران هو 2 أس n.",wrong:{"2":"`2 << n` تساوي 2 أس (n+1)، أي ضعف الاحتمالات المطلوبة."}},
+      2:{ans:">>",ok:"`(mask >> i) & 1` تقرأ البت رقم i: هل الدوران i مع العقارب؟",hint:"نريد قراءة البت رقم i من mask.",wrong:{"<<":"لقراءة البت i ننزله إلى اليمين بـ `>>`."}},
+      3:{ans:"0",ok:"إذا كان باقي قسمة المجموع على 360 صفرًا فالقفل عاد إلى 0.",hint:"متى يعود القفل إلى البداية؟",wrong:{"360":"باقي القسمة على 360 لا يساوي 360 أبدًا، فهو دائمًا أقل منه."}}},
+    opts:["1","2",">>","<<","0","360"]}
+};
+
+/* ---------- memorization snippets ---------- */
+const MEM = {
+  print: { name:"printBits",
+    full:["void printBits(int x) {","    for (int i = 7; i >= 0; i--)","        cout << ((x >> i) & 1);","    cout << endl;","}"],
+    l2:["void printBits(int x) {","    for (int i = [7]; i >= 0; i--)","        cout << ((x [>>] i) [&] 1);","    cout << endl;","}"],
+    l3:["void printBits(int [x]) {","    for (int i = [7]; i >= [0]; [i--])","        cout << ([(x >> i) & 1]);","    cout << [endl];","}"],
+    l4:["// دالة اسمها printBits تستقبل عددًا x","// كرر من البت 7 نزولًا إلى البت 0","//   اطبع البت رقم i: أنزله لليمين وخذ آخر بت","// اطبع سطرًا جديدًا"],
+    accept:["voidprintBits(intx){for(inti=7;i>=0;i--)cout<<((x>>i)&1);cout<<endl;}","voidprintBits(intx){for(inti=7;i>=0;i--){cout<<((x>>i)&1);}cout<<endl;}"] },
+  count: { name:"عدّ البتات",
+    full:["int cnt = 0;","while (x > 0) {","    cnt += x & 1;","    x = x >> 1;","}"],
+    l2:["int cnt = 0;","while (x > [0]) {","    cnt += x [&] 1;","    x = x [>>] 1;","}"],
+    l3:["int cnt = [0];","while ([x > 0]) {","    cnt += [x & 1];","    x = [x >> 1];","}"],
+    l4:["// عدّاد يبدأ من صفر","// ما دام x أكبر من صفر","//   أضف آخر بت إلى العدّاد","//   احذف آخر بت بالإزاحة يمينًا"],
+    accept:["intcnt=0;while(x>0){cnt+=x&1;x=x>>1;}","intcnt=0;while(x>0){cnt+=(x&1);x=x>>1;}","intcnt=0;while(x>0){cnt+=x&1;x>>=1;}"] }
+};
+const CARDS = [
+  ["قراءة البت i","حرّك ثم اسأل","(x >> i) & 1","أنزل البت إلى اليمين، ثم خذ آخر بت"],
+  ["الضرب في 2","يسار يكبّر","x << 1","الإزاحة k خطوات تضرب في 2 أس k"],
+  ["القسمة على 2","يمين يصغّر","x >> 1","وتُحذف الكسور"],
+  ["AND","الاثنان معًا","a & b","يعطي 1 فقط إذا كان البتان 1"],
+  ["OR","أحدهما يكفي","a | b","يعطي 1 إذا كان أحدهما 1"],
+  ["XOR","مختلفان؟ نعم","a ^ b","يعطي 1 إذا اختلف البتان"],
+  ["NOT","اقلب الكل","~a","كل 0 يصبح 1 وكل 1 يصبح 0"],
+  ["السالب","اقلب وأضف واحدًا","-x == ~x + 1","المكمّل الثنائي"],
+  ["عدد الاحتمالات","واحد أزحته n","1 << n","يساوي 2 أس n"],
+  ["تشغيل البت i","أو يشعل","x | (1 << i)","يجعل البت i يساوي 1",1],
+  ["إطفاء البت i","و مع النفي يطفئ","x & ~(1 << i)","يجعل البت i يساوي 0",1],
+  ["قلب البت i","XOR يقلب","x ^ (1 << i)","يقلب البت i",1],
+  ["عدّ البتات المفعّلة","العدّاد الجاهز","__builtin_popcount(x)","عدد البتات التي قيمتها 1",1]
+];
+
+/* ---------- stations ---------- */
+const ST = [
+  { key:"bin", title:"لوحة البتات", sub:"النظام الثنائي" },
+  { key:"twos", title:"المكمّل الثنائي", sub:"الأعداد السالبة" },
+  { key:"ops", title:"ورشة العمليات", sub:"AND OR XOR NOT" },
+  { key:"shift", title:"الإزاحة", sub:"يسار ويمين" },
+  { key:"code", title:"أكمل الكود", sub:"printBits" },
+  { key:"br", title:"اكسر الحل", sub:"ابحث عن الثغرة" },
+  { key:"prob", title:"مسائل", sub:"إضافية" },
+  { key:"mem", title:"مصنع الحفظ", sub:"اكتب من الذاكرة" }
+];
+const freshD = k => ({
+  bin:{ r:0, bits:[0,0,0,0,0,0,0,0], targets:[5, 37, 100, 255] },
+  twos:{ r:0, nums:[5, 20], step:0, bits:[0,0,0,0,0,0,0,0], q:null, mark:{} },
+  ops:{ k:0, res:[0,0,0,0,0,0,0,0], mark:{} },
+  shift:{ k:0, ans:{} },
+  code:{ part:"print", filled:{}, used:[], order:null, sel:null, quiz:null },
+  prob:{ parts:["bact","lock"], pi:0, part:"bact", filled:{}, used:[], order:null, sel:null },
+  bb:{ k:0, x:[0,0,0,0,0,0,0,0], hist:[], hint:0, src:'' },
+  ex:{ k:0, hint:0, src:'' },
+  br:{ k:0, hint:0, tries:[], vals:{} },
+  mem:{ snip:"print", lvl:1, maxLvl:1, inputs:{}, best:{}, start:0, text:"" }
+}[k]);
+const fresh = k => ({ hints:0, mistakes:0, pts:0, log:[], tasks:[], tm:0, done:false, t0:0, t1:0, pdf:null, pst:'', pmsg:'', d:freshD(k) });
+const S = ST.map(st => fresh(st.key));
+let cur = 0, NAME = '', DL = null, MUTE = false, streak = 0;
+try { MUTE = localStorage.getItem('bitlab-mute') === '1'; } catch (_) {}
+try { if (window.claude && claude.use) claude.use('downloads').then(x => { DL = x; }).catch(() => {}); } catch (_) {}
+const total = () => S.reduce((a, s) => a + s.pts, 0);
+const starsOf = s => Math.min(s.sol ? 2 : 3, s.mistakes === 0 ? 3 : s.mistakes <= 2 ? 2 : 1);
+
+/* ---------- sound + confetti ---------- */
+let AC = null;
+function tone(seq){ if (MUTE) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return; }
+  let t = AC.currentTime; seq.forEach(([f, d, ty]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = ty || 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02); t += d * .8; }); }
+const sOk = () => tone([[880, .08], [1320, .12]]), sBad = () => tone([[140, .2, 'sawtooth']]), sWin = () => tone([[523, .1], [659, .1], [784, .1], [1047, .1], [1319, .25]]), sClick = () => tone([[2200, .02]]);
+function confetti(){ if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $("fx"), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const ps = Array.from({length:120}, () => ({ x:innerWidth / 2 + (Math.random() - .5) * 240, y:innerHeight * .3, vx:(Math.random() - .5) * 13, vy:-Math.random() * 12 - 4, s:3 + Math.random() * 7, c:Math.random() < .5 ? '#ff3b30' : Math.random() < .5 ? '#ffd166' : '#2457ff', b:Math.random() < .5 ? '0' : '1' }));
+  let n = 0; (function f(){ x.clearRect(0, 0, c.width, c.height); x.font = '700 16px Fira Code, monospace';
+    ps.forEach(p => { p.vy += .32; p.x += p.vx; p.y += p.vy; x.fillStyle = p.c; if (p.s > 7) x.fillText(p.b, p.x, p.y); else { x.beginPath(); x.arc(p.x, p.y, p.s / 2, 0, 7); x.fill(); } });
+    if (++n < 110) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height); })(); }
+
+/* ---------- shared helpers ---------- */
+function feedback(kind, title, msg, pts){
+  const ic = kind === 'ok' ? '✓' : kind === 'bad' ? '✗' : 'i';
+  $("fb").className = 'fb ' + kind;
+  $("fb").innerHTML = `<div class="t"><span class="ic">${ic}</span>${esc(title)}${pts ? `<span class="pts" dir="ltr">${esc(pts)}</span>` : ''}</div><p>${fmt(msg)}</p>`;
+}
+function ok(task, msg, title){ const s = S[cur]; streak++; const g = 10 + (streak >= 3 ? 5 : 0); s.pts += g;
+  s.tasks.push({ name:task, mis:s.tm }); s.tm = 0; s.log.unshift({ ok:true, task, t:'' });
+  feedback('ok', title || (streak >= 3 ? `صحيح، سلسلة ×${streak}` : 'صحيح'), msg, '+' + g); sOk(); }
+function bad(task, ans, msg){ const s = S[cur]; streak = 0; s.mistakes++; s.tm++; s.pts = Math.max(0, s.pts - 3);
+  s.log.unshift({ ok:false, task, t:ans, msg }); feedback('bad', 'ليس بعد', msg, '−3'); sBad(); }
+function finish(){ const s = S[cur]; if (s.done) return; s.done = true; s.t1 = Date.now(); s.pts += starsOf(s) * 10; sWin(); confetti(); render(); prepare(cur); }
+const ledRow = (bits, act, opt = {}) => `<div class="row8">${[7,6,5,4,3,2,1,0].map(i => {
+  const m = opt.mark && opt.mark[i];
+  return `<button class="led${bits[i] ? ' on' : ''}${opt.ro ? ' ro' : ''}${m ? ' ' + m : ''}" ${opt.ro ? 'tabindex="-1" aria-hidden="true"' : `data-act="${act}" data-i="${i}" aria-label="البت ${i}: ${bits[i]}"`}><span>${bits[i]}</span></button>`; }).join('')}</div>`;
+const pvBits = () => [0,0,0,0,0,0,0,0];
+const pvRow = () => `<div class="row8">${[7,6,5,4,3,2,1,0].map(i => `<div class="pv">${1 << i}</div>`).join('')}</div>`;
+const numRow = () => `<div class="row8">${[7,6,5,4,3,2,1,0].map(i => `<div class="bitnum">bit ${i}</div>`).join('')}</div>`;
+const reg = (name, bits, act, opt) => opt && opt.pv ? `<div class="reg"><span class="nm">قيمة</span><div>${pvRow()}</div><span></span></div>` : `<div class="reg"><span class="nm">${esc(name)}</span><div>${ledRow(bits, act, opt)}</div><span class="dec">= ${opt && opt.signed ? (valOf(bits) > 127 ? valOf(bits) - 256 : valOf(bits)) : valOf(bits)}</span></div>`;
+function hl(t){ let h = esc(t);
+  if (/^\s*#/.test(t)) return '<span class="pp">' + h + '</span>';
+  h = h.replace(/(\/\/.*)$/, '<span class="cm">$1</span>');
+  h = h.replace(/(&quot;[^&]*?&quot;)/g, '<span class="str">$1</span>');
+  return h.replace(/\b(int|void|char|unsigned|for|while|if|else|return|using|namespace|cin|cout|endl)\b/g, '<span class="kw">$1</span>'); }
+const mcq = (opts, picked, right, act) => `<div class="mcq">${opts.map((o, i) => `<button class="opt${picked != null ? (i === right ? ' right' : i === picked ? ' wrong' : '') : ''}" data-act="${act}" data-i="${i}"${picked != null ? ' disabled' : ''} dir="auto">${esc(o)}</button>`).join('')}</div>`;
+
+/* ---------- station views ---------- */
+const V = {};
+V.bin = (d) => {
+  const T = d.targets[d.r], v = valOf(d.bits);
+  return `<h2>المحطة ${cur + 1}: لوحة البتات</h2><div class="src">من الدرس: النظام الثنائي، وقيمة كل بت قوة من قوى 2</div>
+  <p>كل مصباح بت. اضغطه ليضيء (1) أو ينطفئ (0). قيمة العدد = مجموع قيم المصابيح المضاءة.</p>
+  <div class="task"><h3>التحدي ${d.r + 1} من ${d.targets.length}</h3><div class="goal">كوّن العدد <b>${T}</b></div>
+  <div class="reg"><span class="nm">قيمة</span><div>${pvRow()}</div><span></span></div>
+  ${reg('x', d.bits, 'bin-t')}
+  <div class="reg"><span></span><div>${numRow()}</div><span></span></div>
+  <div class="ops"><button class="btn blue" data-act="bin-check">تحقق</button><button class="btn alt" data-act="bin-clear">أطفئ الكل</button></div>
+  <p style="color:var(--soft);font-size:14px">طريقة سريعة: ابدأ بأكبر قيمة لا تتجاوز الهدف، واطرحها، وكرر مع الباقي.</p></div>`;
+};
+V.twos = (d) => {
+  const n = d.nums[d.r], names = ['اكتب ' + n + ' بالثنائي', 'اقلب كل البتات', 'أضف 1', 'سؤالان'];
+  if (d.r >= d.nums.length) return '';
+  let body = '';
+  if (d.step < 3){
+    const lab = d.step === 0 ? `كوّن العدد <b>${n}</b>` : d.step === 1 ? `اقلب كل بت: 0 ← 1 و 1 ← 0` : `أضف 1 إلى العدد الثنائي`;
+    body = `<div class="goal">${lab}</div>${reg('x', d.bits, 'tw-t', { signed: d.step > 0, mark: d.mark })}<div class="reg"><span></span><div>${numRow()}</div><span></span></div>
+      <div class="ops"><button class="btn blue" data-act="tw-check">تحقق</button></div>
+      ${d.step === 2 ? '<p style="color:var(--soft);font-size:14px">الجمع الثنائي: ابدأ من اليمين. 0 + 1 = 1. و 1 + 1 = 0 ونحمل 1 إلى البت التالي.</p>' : ''}`;
+  } else {
+    const qs = [["ما نطاق الأعداد في 8 بتات بإشارة؟", ["−128 إلى 127", "0 إلى 255", "−127 إلى 127", "−255 إلى 255"], 0, "8 بتات تعطي 256 قيمة: من −128 إلى 127، والبت الأعلى للإشارة."],
+                ["كيف تعرف من البتات أن العدد سالب؟", ["البت الأعلى (رقم 7) = 1", "البت رقم 0 = 1", "كل البتات = 1", "عدد البتات المضاءة فردي"], 0, "في المكمّل الثنائي البت الأعلى هو بت الإشارة: 1 يعني سالب."]];
+    const qi = d.q ? d.q.k : 0, Q = qs[qi];
+    body = `<div class="goal">سؤال ${qi + 1} من 2</div><p><b>${esc(Q[0])}</b></p>${mcq(Q[1], null, Q[2], 'tw-q')}`;
+  }
+  return `<h2>المحطة ${cur + 1}: المكمّل الثنائي</h2><div class="src">من الدرس: نفي العدد = اكتبه ثنائيًا، اقلب البتات، أضف 1</div>
+  <p>هكذا يخزّن الحاسوب الأعداد السالبة. المطلوب الآن: <b>−${n}</b> في 8 بتات. الجولة ${d.r + 1} من ${d.nums.length}.</p>
+  <div class="stepbar">${names.map((t, i) => `<span class="${i === d.step ? 'now' : i < d.step ? 'ok' : ''}">${i + 1}. ${esc(t)}</span>`).join('')}</div>
+  <div class="task">${body}</div>`;
+};
+const OPS = [
+  { sym:"&", name:"AND", rule:"البت 1 فقط إذا كان البتان كلاهما 1", f:(a, b) => a & b, tt:[[0,0,0],[0,1,0],[1,0,0],[1,1,1]] },
+  { sym:"|", name:"OR", rule:"البت 1 إذا كان أحدهما على الأقل 1", f:(a, b) => a | b, tt:[[0,0,0],[0,1,1],[1,0,1],[1,1,1]] },
+  { sym:"^", name:"XOR", rule:"البت 1 إذا اختلف البتان", f:(a, b) => a ^ b, tt:[[0,0,0],[0,1,1],[1,0,1],[1,1,0]] },
+  { sym:"~", name:"NOT", rule:"كل بت يُقلب: 0 يصبح 1 و1 يصبح 0", f:(a) => (~a) & 255, tt:null }
+];
+V.ops = (d) => {
+  const O = OPS[d.k], A = 6, B = 10;
+  const tt = O.tt ? `<table class="tt"><tr><th>a</th><th>b</th><th>a ${esc(O.sym)} b</th></tr>${O.tt.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>`
+                  : `<table class="tt"><tr><th>a</th><th>~a</th></tr><tr><td>0</td><td>1</td></tr><tr><td>1</td><td>0</td></tr></table>`;
+  return `<h2>المحطة ${cur + 1}: ورشة العمليات</h2><div class="src">من الدرس: أمثلة a = 6 و b = 10 على AND و OR و XOR و NOT</div>
+  <div class="stepbar">${OPS.map((o, i) => `<span class="${i === d.k ? 'now' : i < d.k ? 'ok' : ''}">${o.name} <bdi dir="ltr">${esc(o.sym)}</bdi></span>`).join('')}</div>
+  <div class="task"><div class="goal">احسب <b dir="ltr">${O.sym === '~' ? '~a' : 'a ' + esc(O.sym) + ' b'}</b></div>
+  <p><b>${esc(O.name)}:</b> ${esc(O.rule)}. اضغط مصابيح سطر الناتج حتى يطابق القاعدة بتًا بتًا.</p>
+  ${reg('a', bitsOf(A), '', { ro:true })}${O.sym === '~' ? '' : reg('b', bitsOf(B), '', { ro:true })}
+  ${reg('res', d.res, 'op-t', { mark: d.mark })}
+  <div class="reg"><span></span><div>${numRow()}</div><span></span></div>
+  <div class="ops"><button class="btn blue" data-act="op-check">تحقق</button></div>${tt}
+  ${O.sym === '~' ? '<p style="color:var(--soft);font-size:14px">نعرض آخر 8 بتات فقط، كما في الدرس عند تحويل الناتج إلى <code dir="ltr">unsigned char</code>.</p>' : ''}</div>`;
+};
+const SH = [
+  { q:"6 << 1", opts:["12","3","7","60"], ans:0, from:6, to:12, why:"الإزاحة يسارًا خطوة واحدة تضرب في 2: 6 × 2 = 12." },
+  { q:"6 << 2", opts:["24","12","8","36"], ans:0, from:6, to:24, why:"خطوتان يسارًا = ×4: 6 × 4 = 24." },
+  { q:"10 >> 1", opts:["5","20","9","1"], ans:0, from:10, to:5, why:"الإزاحة يمينًا خطوة واحدة تقسم على 2: 10 ÷ 2 = 5." },
+  { q:"10 >> 2", opts:["2","2.5","5","40"], ans:0, from:10, to:2, why:"خطوتان يمينًا = ÷4، والكسور تُحذف: 10 ÷ 4 = 2." },
+  { q:"-8 >> 1  (int)", opts:["-4","124","4","2147483644"], ans:0, why:"في الأعداد ذات الإشارة الإزاحة يمينًا حسابية: تحفظ الإشارة، فالناتج −4." },
+  { q:"لماذا نفضّل uint32_t عند العمل على البتات الخام؟", opts:["لأنه بلا إشارة، فالإزاحة يمينًا لا تنسخ بت الإشارة","لأنه أسرع دائمًا","لأنه يخزّن الكسور","لأنه 64 بت"], ans:0, why:"النوع بلا إشارة يملأ من اليسار بأصفار عند الإزاحة يمينًا، فلا مفاجآت." }
+];
+V.shift = (d) => {
+  const Q = SH[d.k], a = d.ans[d.k];
+  const view = a != null && Q.from != null ? `<div class="shiftview">${reg('before', bitsOf(Q.from), '', { ro:true })}${reg('after', bitsOf(Q.to), '', { ro:true })}</div>` : '';
+  return `<h2>المحطة ${cur + 1}: الإزاحة</h2><div class="src">من الدرس: الإزاحة مرتبطة بالضرب والقسمة على قوى 2، والإزاحة الحسابية للأعداد ذات الإشارة</div>
+  <div class="stepbar">${SH.map((q, i) => `<span class="${i === d.k ? 'now' : i < d.k ? 'ok' : ''}">${i + 1}</span>`).join('')}</div>
+  <div class="task"><div class="goal">${Q.from != null || /^-/.test(Q.q) ? `كم يساوي <b dir="ltr">${esc(Q.q)}</b>؟` : esc(Q.q)}</div>
+  ${mcq(Q.opts, a, Q.ans, 'sh-q')}${view}
+  ${a != null ? `<p>${esc(Q.why)}</p><div class="ops"><button class="btn blue" data-act="sh-next">${d.k === SH.length - 1 ? 'إنهاء المحطة' : 'التالي'}</button></div>` : ''}</div>`;
+};
+function cfView(d, p){
+  const P = CF[p];
+  if (!d.order) d.order = shuffle(P.opts.map((_, i) => i));
+  const code = P.code.map(line => line.split(/\{(\d)\}/).map((part, k) => {
+    if (k % 2 === 0) return hl(part);
+    const f = d.filled[part];
+    return f ? `<span class="slot fill">${esc(f)}</span>` : `<button class="slot" data-act="cf-slot" data-b="${part}" aria-label="الفراغ ${part}">(${part})</button>`;
+  }).join('')).join('\n');
+  const full = Object.keys(P.blanks).every(b => d.filled[b]);
+  return `<div class="cpanel"><div class="hd"><i></i><i></i><i></i><span>${esc(P.file)}</span></div><pre>${code}</pre></div>
+    ${full ? '' : `<div class="tray" id="tray">${d.order.map(i => `<button class="chip${d.used.includes(i) ? ' used' : ''}${d.sel === i ? ' sel' : ''}" data-o="${i}" dir="ltr">${esc(P.opts[i])}</button>`).join('')}</div>
+    <p style="color:var(--soft);font-size:14px">اسحب القطعة إلى الفراغ، أو اضغطها ثم اضغط الفراغ.</p>`}`;
+}
+V.code = (d) => {
+  const full = Object.keys(CF.print.blanks).every(b => d.filled[b]);
+  const Q = ["00000010","00001110","00000110","00001010"];
+  return `<h2>المحطة ${cur + 1}: أكمل الكود</h2><div class="src">من الدرس: دالة printBits والبرنامج الرئيسي</div>
+  <p>هذا هو كود الدرس وفيه فراغات. أكمله، ثم أجب عن سؤال المخرج.</p>${cfView(d, 'print')}
+  ${full ? `<div class="task"><div class="goal">ما أول سطر يطبعه البرنامج؟</div>${mcq(Q, d.quiz, 0, 'code-q')}${d.quiz != null ? '<p><code dir="ltr">6 &amp; 10</code>: 00000110 و 00001010، والبت المشترك الوحيد هو البت 1، فالناتج 00000010.</p>' : ''}</div>` : ''}`;
+};
+V.prob = (d) => {
+  const P = CF[d.part];
+  return `<h2>المحطة ${cur + 1}: مسائل إضافية</h2><div class="src">من قائمة مسائل الصفحة · تحتاج حيل البتات والأقنعة</div>
+  <div class="stepbar">${d.parts.map((k, i) => `<span class="${i === d.pi ? 'now' : i < d.pi ? 'ok' : ''}">${esc(CF[k].title)}</span>`).join('')}</div>
+  <div class="task"><h3 dir="auto">${esc(P.title)}</h3><p>${esc(P.text)}</p>
+  <table class="tt"><tr><th>المدخل</th><th>المخرج</th></tr>${P.ex.map(e => `<tr><td style="white-space:pre">${esc(e[0])}</td><td>${esc(e[1])}</td></tr>`).join('')}</table>
+  ${cfView(d, d.part)}</div>`;
+};
+V.mem = (d) => {
+  const M = MEM[d.snip], L = d.lvl;
+  const lv = [[1,"اقرأ"],[2,"أكمل قليلًا"],[3,"أكمل كثيرًا"],[4,"اكتب كله"]];
+  let body = '';
+  if (L === 1){
+    body = `<div class="cpanel"><div class="hd"><i></i><i></i><i></i><span>المستوى 1: اقرأ وتتبّع</span></div><pre>${M.full.map(hl).join('\n')}</pre></div>
+      <p>اقرأ الكود سطرًا سطرًا، وقل لنفسك ماذا يفعل كل سطر. ثم انتقل إلى المستوى التالي.</p>
+      <div class="ops"><button class="btn blue" data-act="mem-next">قرأته، التالي</button></div>`;
+  } else if (L < 4){
+    const tpl = L === 2 ? M.l2 : M.l3; let n = 0;
+    const html = tpl.map(line => esc(line).replace(/\[([^\]]+)\]/g, (_, ans) => { const id = 'b' + (n++), v = d.inputs[L + id] || '';
+      return `<input class="fill-in" data-id="${id}" data-ans="${ans}" value="${esc(v)}" size="${Math.max(2, ans.length)}" aria-label="فراغ ${n}" autocomplete="off" spellcheck="false">`; })).join('\n');
+    body = `<div class="cpanel"><div class="hd"><i></i><i></i><i></i><span>المستوى ${L}: اكتب في الفراغات</span></div><pre>${html}</pre></div>
+      <div class="ops"><button class="btn blue" data-act="mem-check">تحقق</button></div>`;
+  } else {
+    body = `<p>اكتب الكود كاملًا تحت التعليقات. المسافات لا تهم. المؤقت يبدأ مع أول حرف.</p>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="timer" id="memTimer">0.0s</span><span style="color:var(--soft);font-size:14px">أفضل وقت لك: <b dir="ltr">${d.best[d.snip] ? (d.best[d.snip] / 1000).toFixed(1) + 's' : '—'}</b></span></div>
+      <textarea class="editor" id="memEd" spellcheck="false" aria-label="محرر الكود">${esc(d.text || M.l4.join('\n') + '\n')}</textarea>
+      <div class="ops"><button class="btn blue" data-act="mem-final">تحقق</button><button class="btn alt" data-act="mem-reset">ابدأ من جديد</button></div>`;
+  }
+  return `<h2>المحطة ${cur + 1}: مصنع الحفظ</h2><div class="src">تكتب الكود نفسه أربع مرات، وفي كل مرة يختفي جزء أكبر منه</div>
+  <div class="lvls">${Object.keys(MEM).map(k => `<button data-act="mem-snip" data-k="${k}" aria-pressed="${k === d.snip}">${esc(MEM[k].name)}</button>`).join('')}</div>
+  <div class="lvls">${lv.map(([n, t]) => `<button data-act="mem-lvl" data-l="${n}" aria-pressed="${n === L}"${n > d.maxLvl ? ' disabled' : ''}>${n}. ${t}</button>`).join('')}</div>
+  <div class="task">${body}</div>`;
+};
+
+/* ---------- expression engine (C++-like precedence, 32-bit int) ---------- */
+class ExprErr extends Error {}
+const BINOPS = [['||'],['&&'],['|'],['^'],['&'],['==','!='],['<','<=','>','>='],['<<','>>'],['+','-'],['*','/','%']];
+function compile(src, vars){
+  const toks = [], re = /\s+|0[bB][01]+|0[xX][0-9a-fA-F]+|\d+|[A-Za-z_]\w*|<<|>>|<=|>=|==|!=|&&|\|\||[()+\-*\/%<>&|^~!]/y;
+  let i = 0;
+  while (i < src.length){ re.lastIndex = i; const m = re.exec(src); if (!m) throw new ExprErr(`الرمز «${src[i]}» غير معروف هنا.`); i = re.lastIndex; if (!/^\s+$/.test(m[0])) toks.push(m[0]); }
+  if (!toks.length) throw new ExprErr('اكتب تعبيرًا أولًا.');
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const lvl = L => { if (L === BINOPS.length) return un(); let a = lvl(L + 1); while (BINOPS[L].includes(peek())){ const op = next(); a = { op, a, b:lvl(L + 1) }; } return a; };
+  const un = () => { const t = peek(); if (['~','!','-','+'].includes(t)){ next(); return { u:t, e:un() }; } return prim(); };
+  const prim = () => { const t = next();
+    if (t === undefined) throw new ExprErr('التعبير ناقص في آخره.');
+    if (t === '('){ const e = lvl(0); if (next() !== ')') throw new ExprErr('يوجد قوس مفتوح لم يُغلق.'); return e; }
+    if (/^0[bB]/.test(t)) return { n:parseInt(t.slice(2), 2) | 0 };
+    if (/^\d|^0[xX]/.test(t)) return { n:Number(t) | 0 };
+    if (/^[A-Za-z_]/.test(t)){ if (!vars.includes(t)) throw new ExprErr(`المتغير «${t}» غير متاح. المتاح: ${vars.join('، ')}.`); return { v:t }; }
+    throw new ExprErr(`لم أتوقع «${t}» في هذا المكان.`); };
+  const ast = lvl(0); if (p < toks.length) throw new ExprErr(`لم أتوقع «${toks[p]}» في هذا المكان.`);
+  return { ast, toks };
+}
+function ev(n, env){
+  if ('n' in n) return n.n; if ('v' in n) return env[n.v] | 0;
+  if (n.u){ const a = ev(n.e, env); return n.u === '~' ? ~a : n.u === '!' ? (a ? 0 : 1) : n.u === '-' ? (-a) | 0 : a; }
+  const a = ev(n.a, env);
+  if (n.op === '&&') return a ? (ev(n.b, env) ? 1 : 0) : 0;
+  if (n.op === '||') return a ? 1 : (ev(n.b, env) ? 1 : 0);
+  const b = ev(n.b, env);
+  switch (n.op){
+    case '*': return Math.imul(a, b); case '/': if (!b) throw new ExprErr('قسمة على صفر.'); return (a / b) | 0;
+    case '%': if (!b) throw new ExprErr('باقي قسمة على صفر.'); return (a % b) | 0;
+    case '+': return (a + b) | 0; case '-': return (a - b) | 0; case '<<': return a << b; case '>>': return a >> b;
+    case '<': return a < b ? 1 : 0; case '<=': return a <= b ? 1 : 0; case '>': return a > b ? 1 : 0; case '>=': return a >= b ? 1 : 0;
+    case '==': return a === b ? 1 : 0; case '!=': return a !== b ? 1 : 0; case '&': return a & b; case '^': return a ^ b; case '|': return a | b; }
+}
+const bin10 = v => (v >>> 0).toString(2).slice(-10).padStart(10, '0');
+const range = (a, b) => Array.from({length:b - a + 1}, (_, i) => a + i);
+const pc = x => { let c = 0; while (x){ c += x & 1; x >>>= 1; } return c; };
+const trap = src => /&[^()]*[=!]=|[=!]=[^()]*&/.test(src) ? ' انتبه: في C++ العملية == تُنفَّذ قبل &، فضع أقواسًا مثل `(x & 1) == 0`.' : '';
+
+/* ---------- black box ---------- */
+const BB = [
+  { f:x => x << 1, show:"x << 1", alt:"x * 2", hints:["قارن المخرج بالمدخل: هل يكبر؟ بكم مرة؟","انظر إلى البتات: كلها تحركت موضعًا واحدًا في الاتجاه نفسه.","أي عملية تحرك البتات يسارًا؟ وبكم خطوة؟"] },
+  { f:x => x >> 2, show:"x >> 2", alt:"x / 4", hints:["المخرج أصغر من المدخل. جرّب 4 ثم 8 ثم 12.","البتات تحركت يمينًا، وآخر بتين اختفيا.","أي عملية تحرك البتات يمينًا؟ وبكم خطوة؟"] },
+  { f:x => x & 1, show:"x & 1", alt:"x % 2", hints:["المخرج دائمًا 0 أو 1. متى يكون 1؟","جرّب أعدادًا فردية وأخرى زوجية.","التعبير يُبقي بتًا واحدًا فقط من x. أي بت؟"] },
+  { f:x => x | 1, show:"x | 1", alt:"x + !(x & 1)", hints:["قارن ما يحدث للأعداد الفردية وللزوجية.","الأعداد الفردية لا تتغير. ماذا يحدث للزوجية؟","البت 0 يصبح 1 دائمًا. أي عملية تشغّل بتًا؟"] },
+  { f:x => x ^ 255, show:"x ^ 255", alt:"255 - x", hints:["جرّب 0 ثم 255.","كل بت في المخرج عكس البت المقابل له في المدخل.","أي عملية تقلب البت عندما يكون البت الآخر 1؟"] },
+  { f:x => x & (x - 1), show:"x & (x - 1)", alt:"", hints:["جرّب 8 ثم 12 ثم 7.","يختفي بت واحد فقط من المدخل. أي بت؟","آخر بت مضاء يختفي. قارن بتات x وبتات x - 1."] }
+];
+V.bb = (d) => {
+  const T = BB[d.k], x = valOf(d.x);
+  return `<h2>المحطة ${cur + 1}: الصندوق الأسود</h2><div class="src">فكرة إضافية: اكتشف التعبير المخفي بالتجربة</div>
+  <p>داخل الصندوق تعبير بتات مخفي يعمل على x. أدخل قيمًا وشغّل الصندوق، وراقب البتات، ثم اكتب التعبير الذي تظنه. يُقبل أي تعبير يعطي النتائج نفسها.</p>
+  <div class="stepbar">${BB.map((_, i) => `<span class="${i === d.k ? 'now' : i < d.k ? 'ok' : ''}">صندوق ${i + 1}</span>`).join('')}</div>
+  <div class="task"><h3>المدخل x</h3>${reg('', pvBits(8), '', { pv:true })}${reg('x', d.x, 'bb-t')}
+  <div class="ops"><button class="btn blue" data-act="bb-run">شغّل الصندوق على x = ${x}</button><button class="btn alt" data-act="bb-rand">قيمة عشوائية</button></div>
+  <div class="boxlog"><table class="tt"><tr><th>x</th><th>x بالثنائي</th><th>f(x) بالثنائي</th><th>f(x)</th></tr>
+  ${d.hist.length ? d.hist.map(h => `<tr><td>${h[0]}</td><td>${bin10(h[0])}</td><td>${bin10(h[1])}</td><td>${h[1]}</td></tr>`).join('') : '<tr><td colspan="4">لم تشغّل الصندوق بعد.</td></tr>'}</table></div>
+  <h3>تخمينك</h3><div class="guess"><code dir="ltr">f(x) =</code><input class="expr" id="exprIn" dir="ltr" value="${esc(d.src || '')}" placeholder="x ..." spellcheck="false" autocomplete="off" aria-label="اكتب التعبير"></div>
+  <div class="ops"><button class="btn blue" data-act="bb-check">تحقق من تخميني</button><button class="btn alt" data-act="hint"${d.hint >= 3 ? ' disabled' : ''}>تلميح (−2)</button></div>
+  ${hintList(T.hints, d.hint)}</div>`;
+};
+
+/* ---------- one expression ---------- */
+const EX = [
+  { q:"اكتب تعبيرًا يعطي 1 إذا كان x فرديًا، و0 إذا كان زوجيًا.", vars:['x'], cases:() => range(0, 1000).map(x => ({x})), ref:e => e.x & 1, alts:["x & 1","x % 2"],
+    hints:["الأعداد الفردية تشترك في بت واحد. جرّب كتابة 3 و5 و7 بالثنائي.","البت 0 هو الذي يقرر: فردي أم زوجي.","تحتاج عملية تُبقي البت 0 وحده."] },
+  { q:"اضرب x في 8 دون استخدام علامة الضرب *.", vars:['x'], forbid:['*'], cases:() => range(0, 1000).map(x => ({x})), ref:e => e.x * 8, alts:["x << 3","x + x + x + x + x + x + x + x"],
+    hints:["8 = 2 × 2 × 2.","كل خطوة إزاحة يسارًا تضرب في 2.","كم خطوة إزاحة تحتاج لتضرب في 8؟"] },
+  { q:"اقسم x على 4 قسمة صحيحة دون استخدام علامة القسمة /.", vars:['x'], forbid:['/'], cases:() => range(0, 1000).map(x => ({x})), ref:e => Math.floor(e.x / 4), alts:["x >> 2"],
+    hints:["4 = 2 × 2.","كل خطوة إزاحة يمينًا تقسم على 2 وتحذف الكسر.","كم خطوة إزاحة يمينًا تحتاج؟"] },
+  { q:"اكتب تعبيرًا يعطي البت رقم i من x: الناتج 0 أو 1 فقط.", vars:['x','i'], cases:() => range(0, 255).flatMap(x => range(0, 7).map(i => ({x, i}))), ref:e => (e.x >> e.i) & 1, alts:["(x >> i) & 1","(x & (1 << i)) != 0"],
+    hints:["أسهل بت تقرؤه هو البت 0.","أنزل البت رقم i إلى موضع البت 0 أولًا.","بعد الإنزال، أبقِ البت 0 وحده."] },
+  { q:"اكتب تعبيرًا يعطي 1 إذا كان x زوجيًا، و0 إذا كان فرديًا.", vars:['x'], cases:() => range(0, 1000).map(x => ({x})), ref:e => (e.x & 1) === 0 ? 1 : 0, alts:["(x & 1) == 0","!(x & 1)","1 - (x & 1)"],
+    hints:["أنت تعرف كيف تقرأ البت 0.","الزوجي بته 0 يساوي 0.","إذا قارنت بـ == فانتبه لترتيب تنفيذ العمليات."] },
+  { q:"أطفئ البت 0 في x (اجعله 0) واترك باقي البتات كما هي.", vars:['x'], cases:() => range(0, 1000).map(x => ({x})), ref:e => e.x & ~1, alts:["x & ~1","(x >> 1) << 1","x - (x & 1)"],
+    hints:["الأعداد الزوجية لا تتغير.","تحتاج عددًا كل بتاته 1 إلا البت 0، ثم تستخدم &.","~1 كل بتاته 1 إلا البت 0."] }
+];
+const exSamples = t => t.vars.length === 1 ? [0, 1, 2, 3, 7, 10].map(x => ({x})) : [{x:5,i:0},{x:5,i:1},{x:5,i:2},{x:12,i:2},{x:12,i:3},{x:200,i:7}];
+function exPreview(d){
+  const t = EX[d.k], rows = exSamples(t); let c = null, err = '';
+  if (d.src && d.src.trim()){ try { c = compile(d.src, t.vars); } catch (e){ err = e.message; } }
+  return `<table class="tt"><tr>${t.vars.map(v => `<th>${v}</th>`).join('')}<th>المطلوب</th><th>تعبيرك</th></tr>${rows.map(r => {
+    let mine = '—', cls = ''; if (c){ try { mine = ev(c.ast, r); cls = mine === t.ref(r) ? 'y' : 'n'; } catch (e){ mine = '!'; cls = 'n'; } }
+    return `<tr>${t.vars.map(v => `<td>${r[v]}</td>`).join('')}<td>${t.ref(r)}</td><td class="${cls}">${mine}</td></tr>`; }).join('')}</table>${err ? `<p class="experr">${esc(err)}</p>` : ''}`;
+}
+V.ex = (d) => {
+  const t = EX[d.k];
+  return `<h2>المحطة ${cur + 1}: تعبير واحد</h2><div class="src">فكرة إضافية: اكتب تعبيرك، وجرّبه مباشرة، ثم يختبره المختبر على مئات المدخلات</div>
+  <div class="stepbar">${EX.map((_, i) => `<span class="${i === d.k ? 'now' : i < d.k ? 'ok' : ''}">${i + 1}</span>`).join('')}</div>
+  <div class="task"><h3>${esc(t.q)}</h3><p style="color:var(--soft);font-size:14px">المتغيرات المتاحة: <code dir="ltr">${t.vars.join(', ')}</code>${t.forbid ? ` · ممنوع استخدام: <code dir="ltr">${t.forbid.join(' ')}</code>` : ''}. يُقبل أي تعبير صحيح.</p>
+  <div class="guess"><code dir="ltr">=</code><input class="expr" id="exprIn" dir="ltr" value="${esc(d.src || '')}" placeholder="${t.vars[0]} ..." spellcheck="false" autocomplete="off" aria-label="اكتب التعبير"></div>
+  <h3 style="font-size:15px;margin-top:12px">جرّب قبل أن تسلّم: تعبيرك على أمثلة</h3><div id="exPrev">${exPreview(d)}</div>
+  <div class="ops"><button class="btn blue" data-act="ex-check">سلّم تعبيري</button><button class="btn alt" data-act="hint"${d.hint >= 3 ? ' disabled' : ''}>تلميح (−2)</button></div>
+  ${hintList(t.hints, d.hint)}</div>`;
+};
+
+/* ---------- break the solution ---------- */
+const BR = [
+  { title:"هل x قوة للعدد 2؟", vars:{x:[0, 1000]}, code:["bool isPow2(int x) {","    return (x & (x - 1)) == 0;","}"],
+    good:e => (e.x > 0 && (e.x & (e.x - 1)) === 0) ? 1 : 0, bad:e => (e.x & (e.x - 1)) === 0 ? 1 : 0, show:v => v ? 'true' : 'false',
+    why:"عند x = 0 يكون `0 & (−1) = 0`، فيقول الحل إن 0 قوة للعدد 2، وهذا خطأ. الإصلاح: `x > 0 && (x & (x - 1)) == 0`.",
+    hints:["جرّب أعدادًا صغيرة جدًا.","ما أصغر قيمة تسمح بها القيود؟","هل الصفر قوة للعدد 2؟"] },
+  { title:"اقرأ البت رقم i", vars:{x:[0, 255], i:[0, 7]}, code:["int getBit(int x, int i) {","    return x & (1 << i);","}"],
+    good:e => (e.x >> e.i) & 1, bad:e => e.x & (1 << e.i), show:v => String(v),
+    why:"عندما يكون البت i مضاءً و i أكبر من 0 يعطي الحل 2 أس i بدل 1. الإصلاح: `(x >> i) & 1`.",
+    hints:["المطلوب أن يكون الناتج 0 أو 1 فقط.","جرّب بتًا مضاءً في موضع غير الموضع 0.","قارن الناتج عندما i = 0 وعندما i أكبر من 0."] },
+  { title:"عدد البتات المفعّلة", vars:{x:[0, 1000000000]}, code:["int countBits(int x) {","    int cnt = 0;","    for (int i = 0; i < 8; i++)","        cnt += (x >> i) & 1;","    return cnt;","}"],
+    good:e => pc(e.x), bad:e => pc(e.x & 255), show:v => String(v),
+    why:"الحلقة تفحص 8 بتات فقط، والقيود تسمح حتى 10^9، أي نحو 30 بتًا. أي عدد فيه بت فوق البت 7 يكسر الحل. الإصلاح: `while (x > 0)` أو `i < 31`.",
+    hints:["اقرأ القيود: ما أكبر قيمة مسموحة لـ x؟","كم بتًا يفحص هذا الحل؟","ما أصغر عدد يحتاج أكثر من 8 بتات؟"] },
+  { title:"هل x زوجي؟", vars:{x:[-1000, 1000]}, code:["bool isEven(int x) {","    return !(x % 2 == 1);","}"],
+    good:e => (e.x & 1) === 0 ? 1 : 0, bad:e => (e.x % 2 === 1) ? 0 : 1, show:v => v ? 'true' : 'false',
+    why:"في C++ باقي قسمة العدد السالب سالب: `−3 % 2 = −1` وليس 1، فيقول الحل إن −3 زوجي. الإصلاح: `(x & 1) == 0` أو `x % 2 == 0`.",
+    hints:["اقرأ القيود: هل تسمح بأعداد سالبة؟","ما ناتج −3 % 2 في C++؟","جرّب عددًا سالبًا فرديًا."] }
+];
+V.br = (d) => {
+  const t = BR[d.k], vs = Object.keys(t.vars);
+  return `<h2>المحطة ${cur + 1}: اكسر الحل</h2><div class="src">فكرة إضافية: فكّر كمختبِر، وابحث عن المدخل الذي يُسقط الحل</div>
+  <div class="stepbar">${BR.map((_, i) => `<span class="${i === d.k ? 'now' : i < d.k ? 'ok' : ''}">حل ${i + 1}</span>`).join('')}</div>
+  <div class="task"><h3>${esc(t.title)}</h3><p>هذا الحل يبدو صحيحًا وينجح في أغلب الحالات. مهمتك: أدخل قيمة يعطي فيها الحل جوابًا خاطئًا.</p>
+  <div class="cpanel"><div class="hd"><i></i><i></i><i></i><span>suspect.cpp</span></div><pre>${t.code.map(hl).join('\n')}</pre></div>
+  <p style="color:var(--soft);font-size:14px">القيود: ${vs.map(v => `<bdi dir="ltr">${t.vars[v][0]} ≤ ${v} ≤ ${t.vars[v][1]}</bdi>`).join(' · ')}</p>
+  <div class="ops">${vs.map(v => `<label class="vin"><code dir="ltr">${v} =</code><input type="number" data-v="${v}" value="${esc(d.vals[v] ?? '')}" dir="ltr" inputmode="numeric"></label>`).join('')}
+  <button class="btn blue" data-act="br-run">شغّل الحلين</button><button class="btn alt" data-act="hint"${d.hint >= 3 ? ' disabled' : ''}>تلميح (−2)</button></div>
+  <table class="tt"><tr><th>المدخل</th><th>الجواب الصحيح</th><th>جواب هذا الحل</th><th></th></tr>
+  ${d.tries.length ? d.tries.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="${r[3] ? 'y' : 'n'}">${r[3] ? 'انكسر' : 'صمد'}</td></tr>`).join('') : '<tr><td colspan="4">لم تجرّب بعد.</td></tr>'}</table>
+  ${hintList(t.hints, d.hint)}</div>`;
+};
+const hintList = (h, n) => n ? `<div class="hints">${h.slice(0, n).map((x, i) => `<p><b>تلميح ${i + 1}:</b> ${fmt(x)}</p>`).join('')}</div>` : '';
+
+function act2(a, el){
+  const s = S[cur], d = s.d, key = ST[cur].key;
+  if (a === 'hint'){ const H = key === 'bb' ? BB[d.k].hints : key === 'ex' ? EX[d.k].hints : BR[d.k].hints; if (d.hint >= 3) return;
+    d.hint++; s.hints = (s.hints || 0) + 1; s.pts = Math.max(0, s.pts - 2); feedback('info', `تلميح ${d.hint} من 3`, H[d.hint - 1], '−2'); return render(); }
+  if (a === 'bb-t'){ d.x[+el.dataset.i] ^= 1; sClick(); return renderBench(); }
+  if (a === 'bb-rand'){ d.x = bitsOf(Math.floor(Math.random() * 256)); return renderBench(); }
+  if (a === 'bb-run'){ const x = valOf(d.x); d.hist = [[x, BB[d.k].f(x)], ...d.hist.filter(h => h[0] !== x)].slice(0, 8); sClick(); return renderBench(); }
+  if (a === 'bb-check' || a === 'ex-check'){
+    const isBB = a === 'bb-check', t = isBB ? BB[d.k] : EX[d.k], vars = isBB ? ['x'] : t.vars, name = isBB ? `الصندوق ${d.k + 1}` : `التعبير ${d.k + 1}`;
+    let c; try { c = compile(d.src || '', vars); } catch (e){ feedback('info', 'التعبير لا يُقرأ', e.message); return; }
+    if (t.forbid){ const used = c.toks.filter(x => t.forbid.includes(x)); if (used.length){ bad(name, d.src, `استخدمت \`${used[0]}\` وهو ممنوع في هذا التحدي.`); return render(); } }
+    const cases = isBB ? range(0, 255).map(x => ({x})) : t.cases();
+    let fail = null;
+    for (const e of cases){ const want = isBB ? t.f(e.x) : t.ref(e); let got; try { got = ev(c.ast, e); } catch (er){ got = 'خطأ: ' + er.message; } if (got !== want){ fail = [e, want, got]; break; } }
+    if (!fail){
+      const extra = isBB ? `التعبير المخفي: \`${t.show}\`${t.alt ? `، ويصح أيضًا \`${t.alt}\`` : ''}.` : `حلول صحيحة أخرى: ${t.alts.filter(x => x.replace(/\s/g, '') !== d.src.replace(/\s/g, '')).map(x => '`' + x + '`').join('، ')}.`;
+      ok(name, `اختبرته على ${cases.length} مدخلًا وكلها صحيحة. ${extra}`); d.k++; d.src = ''; d.hint = 0; if (isBB){ d.hist = []; d.x = [0,0,0,0,0,0,0,0]; }
+      if (d.k >= (isBB ? BB : EX).length) return finish(); return render(); }
+    const [e, want, got] = fail, where = Object.keys(e).map(k => `${k} = ${e[k]}`).join(' و ');
+    bad(name, d.src, `عند ${where}: ${isBB ? 'الصندوق يعطي' : 'المطلوب'} ${want}${isBB ? ` (${bin10(want)})` : ''}، وتعبيرك يعطي ${got}${typeof got === 'number' && isBB ? ` (${bin10(got)})` : ''}.${trap(d.src)}`);
+    return render(); }
+  if (a === 'br-run'){
+    const t = BR[d.k], e = {}; let msg = '';
+    for (const v of Object.keys(t.vars)){ const raw = (d.vals[v] ?? '').toString().trim(), n = Number(raw);
+      if (raw === '' || !Number.isInteger(n)){ msg = `اكتب عددًا صحيحًا في ${v}.`; break; }
+      if (n < t.vars[v][0] || n > t.vars[v][1]){ msg = `${v} خارج القيود: يجب أن يكون بين ${t.vars[v][0]} و ${t.vars[v][1]}.`; break; } e[v] = n; }
+    if (msg){ feedback('info', 'مدخل غير صالح', msg); return; }
+    const g = t.show(t.good(e)), b = t.show(t.bad(e)), lab = Object.keys(e).map(k => `${k}=${e[k]}`).join(', '), broke = g !== b;
+    d.tries = [[lab, g, b, broke], ...d.tries].slice(0, 8);
+    if (broke){ ok(t.title, `كسرت الحل عند ${lab}: الصحيح ${g}، والحل أعطى ${b}. ${t.why}`, 'انكسر الحل!'); d.k++; d.hint = 0; d.tries = []; d.vals = {};
+      if (d.k >= BR.length) return finish(); return render(); }
+    bad(t.title, lab, `الحلان اتفقا على ${lab}، فالحل صمد هنا. فكّر في الحالات الحدّية: أصغر قيمة، وأكبر قيمة، والأعداد السالبة إن سمحت بها القيود.`); return render(); }
+}
+
+/* ---------- actions ---------- */
+function act(a, el){
+  if (/^(hint|bb-|ex-|br-)/.test(a)){ if (S[cur].done) return; return act2(a, el); }
+  const s = S[cur], d = s.d;
+  if (s.done && ST[cur].key !== 'mem') return;
+  if (a === 'bin-t'){ d.bits[+el.dataset.i] ^= 1; sClick(); return renderBench(); }
+  if (a === 'bin-clear'){ d.bits = [0,0,0,0,0,0,0,0]; return renderBench(); }
+  if (a === 'bin-check'){ const T = d.targets[d.r], v = valOf(d.bits), name = 'كوّن ' + T;
+    if (v === T){ const parts = [7,6,5,4,3,2,1,0].filter(i => d.bits[i]).map(i => 1 << i);
+      ok(name, `${parts.join(' + ')} = ${T}. وبالثنائي: \`${bin8(T)}\`.`); d.r++; d.bits = [0,0,0,0,0,0,0,0];
+      if (d.r >= d.targets.length) return finish(); }
+    else bad(name, String(v), v > T ? `مجموع المصابيح المضاءة ${v}، وهو أكبر من ${T} بـ ${v - T}. أطفئ مصباحًا.` : `مجموع المصابيح المضاءة ${v}، وينقصك ${T - v}. ما أكبر قيمة لا تتجاوز ${T - v}؟`);
+    return render(); }
+  if (a === 'tw-t'){ d.bits[+el.dataset.i] ^= 1; d.mark = {}; sClick(); return renderBench(); }
+  if (a === 'tw-check'){ const n = d.nums[d.r], want = d.step === 0 ? n : d.step === 1 ? (~n & 255) : (256 - n), v = valOf(d.bits);
+    const nm = [`اكتب ${n}`, `اقلب بتات ${n}`, `−${n} = اقلب + 1`][d.step];
+    if (v === want){ d.mark = {};
+      ok(nm, d.step === 0 ? `${n} = \`${bin8(n)}\`. الآن اقلب كل البتات.` : d.step === 1 ? `بعد القلب: \`${bin8(want)}\`. الآن أضف 1.` : `\`${bin8(want)}\` هو −${n} في 8 بتات. البت الأعلى 1، فالعدد سالب.`);
+      d.step++; if (d.step === 3) d.q = { k:0 }; }
+    else { const wb = bitsOf(want); d.mark = {}; let diff = 0; for (let i = 0; i < 8; i++) if (d.bits[i] !== wb[i]){ d.mark[i] = 'wrong'; diff++; }
+      bad(nm, bin8(v), d.step === 0 ? `هذا ${v}، والمطلوب ${n}. المصابيح المعلّمة بالأحمر في غير مكانها.` : d.step === 1 ? `بقي ${diff} بت لم يُقلب بشكل صحيح. كل 0 من \`${bin8(n)}\` يصبح 1، وكل 1 يصبح 0.` : `ابدأ من اليمين: أضف 1 إلى البت 0. إن كان 1 يصبح 0 وتحمل 1 إلى البت التالي، حتى تصل إلى بت قيمته 0 فيصبح 1.`); }
+    return render(); }
+  if (a === 'tw-q'){ const qs = [0, 0], k = d.q.k, i = +el.dataset.i, why = ["8 بتات تعطي 256 قيمة: من −128 إلى 127، والبت الأعلى للإشارة.", "في المكمّل الثنائي البت الأعلى هو بت الإشارة: 1 يعني سالب."];
+    if (i === qs[k]){ ok(k ? 'بت الإشارة' : 'نطاق 8 بتات', why[k]); if (k === 0) d.q = { k:1 }; else { d.r++; d.step = 0; d.bits = [0,0,0,0,0,0,0,0]; d.q = null; if (d.r >= d.nums.length) return finish(); } }
+    else bad(k ? 'بت الإشارة' : 'نطاق 8 بتات', el.textContent, why[k]);
+    return render(); }
+  if (a === 'op-t'){ d.res[+el.dataset.i] ^= 1; d.mark = {}; sClick(); return renderBench(); }
+  if (a === 'op-check'){ const O = OPS[d.k], want = O.f(6, 10), wb = bitsOf(want), A = bitsOf(6), B = bitsOf(10), nm = O.name + ' ' + O.sym;
+    d.mark = {}; let first = -1; for (let i = 7; i >= 0; i--){ if (d.res[i] !== wb[i]){ d.mark[i] = 'wrong'; if (first < 0) first = i; } }
+    if (first < 0){ ok(nm, `${O.sym === '~' ? '~6' : '6 ' + O.sym + ' 10'} = \`${bin8(want)}\` = ${want}.`); d.k++; d.res = [0,0,0,0,0,0,0,0];
+      if (d.k >= OPS.length) return finish(); }
+    else bad(nm, bin8(valOf(d.res)), O.sym === '~' ? `البت ${first}: في a هو ${A[first]}، والقلب يجعله ${wb[first]}.` : `البت ${first}: في a هو ${A[first]} وفي b هو ${B[first]}. ${O.rule}، فالناتج ${wb[first]}.`);
+    return render(); }
+  if (a === 'sh-q'){ const Q = SH[d.k], i = +el.dataset.i; d.ans[d.k] = i;
+    if (i === Q.ans) ok(Q.q, Q.why); else bad(Q.q, Q.opts[i], Q.why); return render(); }
+  if (a === 'sh-next'){ d.k++; if (d.k >= SH.length) return finish(); feedback('info', 'السؤال ' + (d.k + 1), 'اختر الناتج الصحيح.'); return renderBench(); }
+  if (a === 'cf-slot'){ if (d.sel == null) return feedback('info', 'اختر قطعة أولًا', 'اضغط قطعة ثم اضغط الفراغ، أو اسحب القطعة إلى الفراغ.'); return place(d.sel, el.dataset.b); }
+  if (a === 'code-q'){ const i = +el.dataset.i; d.quiz = i; if (i === 0) ok('توقّع المخرج', 'السطر الأول يطبع `a & b` = 00000010.'); else bad('توقّع المخرج', el.textContent, 'السطر الأول يطبع `a & b`، والبت المشترك بين 6 و 10 هو البت 1 فقط.');
+    render(); return finish(); }
+  if (a === 'mem-snip'){ d.snip = el.dataset.k; d.lvl = 1; d.maxLvl = Math.max(1, d.reach && d.reach[d.snip] || 1); d.text = ''; d.start = 0; return renderBench(); }
+  if (a === 'mem-lvl'){ d.lvl = +el.dataset.l; d.text = ''; d.start = 0; return renderBench(); }
+  if (a === 'mem-next'){ unlock(d, 2); ok(MEM[d.snip].name + ': قراءة', 'ممتاز. الآن أكمل الفراغات القليلة من ذاكرتك.', 'انتقل إلى المستوى 2'); return render(); }
+  if (a === 'mem-check'){ const ins = [...document.querySelectorAll('.fill-in')]; let wrong = 0, firstW = null;
+    ins.forEach(x => { const v = x.value.replace(/\s+/g, ''), w = x.dataset.ans.replace(/\s+/g, ''); d.inputs[d.lvl + x.dataset.id] = x.value;
+      x.classList.toggle('ok', v === w); x.classList.toggle('no', v !== w); if (v !== w){ wrong++; if (!firstW) firstW = x.dataset.ans; } });
+    const nm = `${MEM[d.snip].name}: المستوى ${d.lvl}`;
+    if (!wrong){ unlock(d, d.lvl + 1); ok(nm, d.lvl === 2 ? 'أكملت الفراغات. في المستوى 3 يختفي جزء أكبر.' : 'رائع. في المستوى 4 تكتب الكود كله من التعليقات فقط.'); d.lvl++; d.text = ''; }
+    else bad(nm, `${wrong} فراغ`, `${wrong} فراغ غير صحيح، وهي معلّمة بالأحمر. ارجع للمستوى 1 إن احتجت، ثم حاول مرة أخرى.`);
+    return render(); }
+  if (a === 'mem-reset'){ d.text = ''; d.start = 0; return renderBench(); }
+  if (a === 'mem-final'){ const ed = $("memEd"), raw = ed.value; d.text = raw;
+    const norm = raw.split('\n').filter(l => !/^\s*\/\//.test(l)).join('').replace(/\/\/.*$/gm, '').replace(/\s+/g, '');
+    const M = MEM[d.snip], nm = `${M.name}: كتابة كاملة`;
+    if (M.accept.includes(norm)){ const ms = d.start ? Date.now() - d.start : 0; let rec = '';
+      if (ms && (!d.best[d.snip] || ms < d.best[d.snip])){ d.best[d.snip] = ms; rec = ' رقم قياسي جديد!'; try { localStorage.setItem('bitlab-best-' + d.snip, String(ms)); } catch (_) {} }
+      ok(nm, `كتبته كاملًا${ms ? ' في ' + (ms / 1000).toFixed(1) + ' ثانية' : ''}.${rec}`); d.start = 0;
+      d.doneSnip = d.doneSnip || {}; d.doneSnip[d.snip] = 1; render(); if (d.doneSnip.print) finish(); return; }
+    const ref = M.accept[0]; let k = 0; while (k < norm.length && norm[k] === ref[k]) k++;
+    bad(nm, 'كود غير مطابق', `أول اختلاف بعد: \`${ref.slice(Math.max(0, k - 12), k) || '(البداية)'}\`. المتوقع بعدها: \`${ref.slice(k, k + 10) || '(لا شيء)'}\`.`);
+    return render(); }
+}
+function unlock(d, n){ d.maxLvl = Math.max(d.maxLvl, n); d.reach = d.reach || {}; d.reach[d.snip] = Math.max(d.reach[d.snip] || 1, n); if (n > d.lvl && d.lvl === 1) d.lvl = n; }
+function curCF(){ const st = ST[cur].key; if (st === 'code') return [S[cur].d, 'print']; if (st === 'prob') return [S[cur].d, S[cur].d.part]; return [null, null]; }
+function place(o, b){
+  const [d, p] = curCF(); if (!d) return; const P = CF[p], bl = P.blanks[b], t = P.opts[o];
+  if (d.filled[b] || d.used.includes(o)) return; d.sel = null;
+  const task = `${p === 'print' ? '' : P.title.split(' · ')[0] + ': '}الفراغ (${b})`;
+  if (bl.ans === t){ d.filled[b] = t; d.used.push(o); ok(task, bl.ok);
+    const full = Object.keys(P.blanks).every(k => d.filled[k]);
+    if (full && ST[cur].key === 'prob'){ d.pi++; if (d.pi >= d.parts.length){ render(); return finish(); } d.part = d.parts[d.pi]; d.filled = {}; d.used = []; d.order = null;
+      feedback('ok', 'أكملت المسألة', 'انتقل إلى المسألة التالية: البحث في كل الاحتمالات بالقناع.'); }
+    return render(); }
+  const other = Object.keys(P.blanks).some(k => k !== b && !d.filled[k] && P.blanks[k].ans === t);
+  let msg = bl.wrong[t] || ('ليس هذا مكانها. ' + bl.hint); if (other) msg += ' لكن هذه القطعة صحيحة في فراغ آخر.';
+  bad(task, t, msg); render();
+  const z = document.querySelector(`.slot[data-b="${b}"]`); if (z){ z.classList.add('badx'); setTimeout(() => z.classList.remove('badx'), 700); }
+}
+
+/* ---------- render ---------- */
+function renderHud(){
+  const n = total(), d = S.filter(s => s.done).length, st = S.reduce((a, s) => a + (s.done ? starsOf(s) : 0), 0);
+  $("hud").innerHTML = (NAME ? `<span class="tag">${esc(NAME)}</span><button class="lk" id="chg" type="button">تغيير الاسم</button>` : '') +
+    `<span class="tag">المحطات <b>${d}</b> من ${ST.length}</span><button class="lk" id="mute" type="button">${MUTE ? 'تشغيل الصوت' : 'كتم الصوت'}</button>` +
+    `<button class="hbtn" id="all" type="button"${d ? '' : ' disabled'}>تقرير كل المحطات (${d})</button>`;
+  const bits = Array.from({length:12}, (_, i) => (Math.min(n, 4095) >> (11 - i)) & 1);
+  $("bigleds").innerHTML = bits.map(b => `<span class="${b ? 'on' : ''}"></span>`).join('');
+  $("scoreVal").textContent = `${Math.min(n, 4095).toString(2).padStart(12, '0')} = ${n}`;
+  $("scoreStars").textContent = `النجوم ${st} من ${ST.length * 3}`;
+}
+function renderStrip(){
+  $("strip").innerHTML = ST.map((t, i) => { const s = S[i], k = starsOf(s);
+    return `<button class="pin" data-i="${i}" aria-current="${i === cur}"><small>${i + 1} · ${esc(t.sub)}</small><b>${esc(t.title)}</b>${s.done ? `<span class="st">${'★'.repeat(k)}${'☆'.repeat(3 - k)}</span>` : ''}</button>`; }).join('');
+}
+function renderSide(){
+  const s = S[cur];
+  $("stats").innerHTML = `<div><b>${s.pts}</b><span>نقاط</span></div><div><b>${s.tasks.length}</b><span>خطوات صحيحة</span></div><div><b style="color:${s.mistakes ? 'var(--bad)' : 'inherit'}">${s.mistakes}</b><span>أخطاء</span></div>`;
+  $("stats").style.gridTemplateColumns = 'repeat(3,1fr)';
+  $("log").innerHTML = s.log.slice(0, 6).map(l => `<li><b class="${l.ok ? 'y' : 'n'}">${l.ok ? '✓' : '✗'}</b><span>${esc(l.task)}${l.t ? ` · <code dir="ltr">${esc(l.t)}</code>` : ''}</span></li>`).join('') || '<li>لا محاولات بعد.</li>';
+}
+function doneHTML(){
+  const s = S[cur]; if (!s.done) return '';
+  const k = starsOf(s), last = cur === ST.length - 1;
+  return `<div class="done"><h3>أنهيت المحطة ${cur + 1}</h3><div class="stars" aria-label="${k} من 3 نجوم">${'★'.repeat(k)}<span class="off">${'★'.repeat(3 - k)}</span></div>
+    <p>نقاط المحطة: <b>${s.pts}</b> · الأخطاء: <b>${s.mistakes}</b> · المدة: <b>${esc(fmtDur(s.t1 - s.t0))}</b></p>
+    <div class="row"><button class="btn blue" data-act2="rep"${s.pst === 'busy' ? ' disabled' : ''}>${s.pst === 'busy' ? 'جارٍ تجهيز التقرير…' : s.pst === 'fail' ? 'طباعة التقرير' : 'تحميل تقرير PDF'}</button>${last ? '' : '<button class="btn alt" data-act2="next">المحطة التالية</button>'}<button class="btn alt" data-act2="again">أعد المحطة</button></div>
+    <div class="repst" id="repst">${esc(s.pmsg || '')}</div></div>`;
+}
+function renderBench(){ const st = ST[cur], s = S[cur];
+  const body = s.done && !['code','mem'].includes(st.key) ? `<h2>المحطة ${cur + 1}: ${esc(st.title)}</h2><p>أنهيت هذه المحطة. حمّل تقريرك، أو أعد المحطة لتحسين نجومك.</p>` : V[st.key](s.d);
+  $("bench").innerHTML = body + doneHTML(); renderSide(); }
+function render(){ renderHud(); renderStrip(); renderBench(); }
+function go(i){ cur = i; if (NAME && !S[i].t0) S[i].t0 = Date.now(); const d = S[i].d;
+  if (ST[i].key === 'mem'){ try { ['print','count'].forEach(k => { const v = +localStorage.getItem('bitlab-best-' + k); if (v) d.best[k] = v; }); } catch (_) {} }
+  feedback('info', 'المحطة ' + (i + 1) + ': ' + ST[i].title, 'ابدأ، وستظهر هنا رسالة بعد كل محاولة تخبرك هل أصبت ولماذا.'); render(); }
+
+/* ---------- events ---------- */
+$("bench").addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (t && !t.disabled) { act(t.dataset.act, t); return; }
+  const t2 = e.target.closest('[data-act2]'); if (!t2) return;
+  if (t2.dataset.act2 === 'next') go(cur + 1);
+  if (t2.dataset.act2 === 'again'){ S[cur] = fresh(ST[cur].key); streak = 0; go(cur); }
+  if (t2.dataset.act2 === 'rep') saveReport(cur);
+});
+$("bench").addEventListener('input', e => {
+  if (e.target.id === 'exprIn'){ const d = S[cur].d; d.src = e.target.value; if (ST[cur].key === 'ex'){ const p = $("exPrev"); if (p) p.innerHTML = exPreview(d); } return; }
+  if (e.target.dataset && e.target.dataset.v){ S[cur].d.vals[e.target.dataset.v] = e.target.value; return; }
+  if (e.target.id === 'memEd'){ const d = S[cur].d; d.text = e.target.value; if (!d.start) d.start = Date.now(); } });
+$("bench").addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.target.id === 'exprIn' || (e.target.dataset && e.target.dataset.v))){ e.preventDefault(); const k = ST[cur].key; act(k === 'bb' ? 'bb-check' : k === 'ex' ? 'ex-check' : 'br-run', e.target); return; }
+  if (e.target.id === 'memEd' && e.key === 'Tab'){ e.preventDefault(); const x = e.target, p = x.selectionStart; x.value = x.value.slice(0, p) + '    ' + x.value.slice(x.selectionEnd); x.selectionStart = x.selectionEnd = p + 4; S[cur].d.text = x.value; } });
+setInterval(() => { const el = $("memTimer"), d = S[cur].d; if (el && d.start) el.textContent = ((Date.now() - d.start) / 1000).toFixed(1) + 's'; }, 100);
+$("strip").addEventListener('click', e => { const p = e.target.closest('.pin'); if (p) go(+p.dataset.i); });
+$("hud").addEventListener('click', e => {
+  if (e.target.id === 'chg') askName();
+  if (e.target.id === 'all') saveAll(e.target);
+  if (e.target.id === 'mute'){ MUTE = !MUTE; try { localStorage.setItem('bitlab-mute', MUTE ? '1' : '0'); } catch (_) {} renderHud(); }
+});
+$("cards").innerHTML = CARDS.map(c => `<button class="flash${c[4] ? ' extra' : ''}" type="button" aria-label="${esc(c[0])}: اضغط لقلب البطاقة"><div class="in"><div class="f"><div><b>${esc(c[0])}</b><small>«${esc(c[1])}»</small>${c[4] ? '<span class="badge">إضافي</span>' : ''}</div></div><div class="b"><div>${esc(c[2])}${c[3] ? `<small>${esc(c[3])}</small>` : ''}</div></div></div></button>`).join('');
+$("cards").addEventListener('click', e => { const f = e.target.closest('.flash'); if (f) f.classList.toggle('flip'); });
+$("flipAll").addEventListener('click', () => document.querySelectorAll('.flash').forEach(f => f.classList.add('flip')));
+$("hideAll").addEventListener('click', () => document.querySelectorAll('.flash').forEach(f => f.classList.remove('flip')));
+/* drag chips (pointer events: mouse and touch) */
+let drag = null, ghost = null, hov = null;
+const zoneAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('button.slot'); };
+$("bench").addEventListener('pointerdown', e => { const c = e.target.closest('.chip'); if (!c) return;
+  drag = { o:+c.dataset.o, x:e.clientX, y:e.clientY, moving:false }; try { c.setPointerCapture(e.pointerId); } catch (_) {} });
+document.addEventListener('pointermove', e => { if (!drag) return;
+  if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6){ const [d, p] = curCF(); drag.moving = true;
+    ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = CF[p].opts[drag.o]; document.body.appendChild(ghost); }
+  if (drag.moving){ e.preventDefault(); ghost.style.transform = `translate(${e.clientX - ghost.offsetWidth / 2}px, ${e.clientY - ghost.offsetHeight - 12}px)`;
+    const z = zoneAt(e.clientX, e.clientY); if (hov !== z){ hov && hov.classList.remove('hover'); hov = z; hov && hov.classList.add('hover'); } } });
+document.addEventListener('pointerup', e => { if (!drag) return; const dd = drag; drag = null;
+  if (ghost){ ghost.remove(); ghost = null; } if (hov){ hov.classList.remove('hover'); hov = null; }
+  const [d] = curCF(); if (!d) return;
+  if (dd.moving){ const z = zoneAt(e.clientX, e.clientY); if (z) place(dd.o, z.dataset.b); }
+  else { d.sel = d.sel === dd.o ? null : dd.o; renderBench(); if (d.sel != null){ const [, p] = curCF(); feedback('info', 'اخترت ' + CF[p].opts[dd.o], 'اضغط الآن الفراغ المناسب لها.'); } } });
+document.addEventListener('pointercancel', () => { drag = null; if (ghost){ ghost.remove(); ghost = null; } });
+$("bench").addEventListener('keydown', e => { const c = e.target.closest('.chip'); if (c && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); const [d] = curCF(); if (d){ d.sel = +c.dataset.o; renderBench(); } } });
+
+/* ---------- name ---------- */
+function askName(){ let saved = ''; try { saved = localStorage.getItem('bitlab-name') || ''; } catch (_) {}
+  $("nm").value = NAME || saved; $("nmErr").textContent = ''; $("nameBox").hidden = false; setTimeout(() => $("nm").focus(), 50); }
+$("nameForm").addEventListener('submit', e => { e.preventDefault();
+  const v = $("nm").value.replace(/\s+/g, ' ').trim();
+  if (v.length < 3){ $("nmErr").textContent = 'اكتب اسمك، 3 أحرف على الأقل.'; $("nm").focus(); return; }
+  NAME = v; try { localStorage.setItem('bitlab-name', v); } catch (_) {}
+  $("nameBox").hidden = true; if (!S[cur].t0) S[cur].t0 = Date.now(); render(); });
+
+/* ---------- report ---------- */
+const TIPS = {
+  "8":"البتات الثمانية أرقامها من 0 إلى 7.", "0":"نطبع من البت الأعلى 7 نزولًا إلى 0.",
+  "<<":"`<<` تحرك لليسار وتكبّر، و`>>` تحرك لليمين وتصغّر. لقراءة بت ننزله بـ `>>`.",
+  "&&":"`&` على البتات، و`&&` للشروط.", "||":"`|` على البتات، و`||` للشروط.", "!":"`~` تقلب كل البتات، و`!` منطقية تعطي 0 أو 1.",
+  "-":"`-a` تساوي `~a + 1`، وليست `~a`.", "2":"`1 << n` = 2 أس n.", "360":"باقي القسمة على 360 أقل من 360 دائمًا."
+};
+function grade(m){
+  if (m === 0) return ['g0','ممتاز','أنهيت المحطة كلها دون أخطاء.'];
+  if (m <= 2) return ['g1','جيد جدًا','أخطاء قليلة. راجع الخطوات التي أخطأت فيها أدناه.'];
+  if (m <= 5) return ['g2','جيد','فهمت الفكرة، لكن بعض القواعد اختلطت عليك. اقرأ التغذية الراجعة لكل خطأ ثم أعد المحطة.'];
+  return ['g3','يحتاج إلى مراجعة','تكررت الأخطاء. راجع بطاقات الحفظ وجدول العمليات أسفل المختبر، ثم أعد المحطة.'];
+}
+const fmtDate = t => { try { return new Date(t).toLocaleString('ar-SA-u-ca-gregory-nu-latn', { dateStyle:'medium', timeStyle:'short' }); } catch (_) { return new Date(t).toLocaleString(); } };
+function fmtDur(ms){ const sec = Math.max(1, Math.round(ms / 1000)), m = Math.floor(sec / 60), r = sec % 60; return m ? `${m} دقيقة و${r} ثانية` : `${r} ثانية`; }
+const accOf = s => { const c = s.tasks.length; return c ? Math.round(c / (c + s.mistakes) * 100) : 0; };
+const rhead = sub => `<div class="rh"><div><h1>تقرير مختبر البتات</h1><div class="sub">${esc(sub)}</div></div><span class="rtag">معلوماتية - 1</span></div>`;
+const rfoot = `<div class="ft"><b>المدرب: محمد مجممي</b>معلوماتية - 1</div>`;
+const starTxt = k => '★'.repeat(k) + '☆'.repeat(3 - k);
+function finalCode(i){ const k = ST[i].key; if (k !== 'code') return '';
+  const d = S[i].d; return `<h2>الكود بعد الإكمال</h2><pre>${CF.print.code.map(l => l.split(/\{(\d)\}/).map((p, j) => j % 2 ? `[${esc(d.filled[p] || '?')}]` : esc(p)).join('')).join('\n')}</pre>`; }
+function stationHTML(i, withHead){
+  const s = S[i], g = grade(s.mistakes), k = starsOf(s), wrongs = s.log.filter(l => !l.ok && !l.sol).slice().reverse();
+  const tips = [...new Set(wrongs.map(w => TIPS[w.t]).filter(Boolean))];
+  return `<div class="rep">${rhead(withHead ? 'تقرير محطة' : 'تفاصيل المحطة ' + (i + 1))}
+    <div class="meta"><div><b>اسم الطالب:</b> ${esc(NAME)}</div><div><b>المحطة:</b> ${i + 1}. ${esc(ST[i].title)}</div>
+      <div><b>تاريخ الإنهاء:</b> ${esc(fmtDate(s.t1))}</div><div><b>المدة:</b> ${esc(fmtDur(s.t1 - s.t0))}</div></div>
+    <div class="rs"><div><span>خطوات صحيحة</span><b>${s.tasks.length}</b></div><div><span>المحاولات الخاطئة</span><b>${s.mistakes}</b></div>
+      <div><span>الدقة</span><b>${accOf(s)}%</b></div><div><span>النقاط</span><b>${s.pts}</b></div><div><span>النجوم</span><b style="color:#c98a00">${starTxt(k)}</b></div></div>
+    ${s.hints ? `<p><b>التلميحات المستخدمة:</b> ${s.hints}</p>` : ''}${s.sol ? `<p><b>مرات مشاهدة الحل في محرك الحلول:</b> ${s.sol}</p>` : ''}
+    <div class="grade ${g[0]}"><b>التقدير: ${g[1]}</b>${esc(g[2])}</div>
+    <h2>الخطوات</h2>
+    <table><thead><tr><th style="width:40px">#</th><th>الخطوة</th><th style="width:110px">أخطاء قبلها</th></tr></thead><tbody>
+      ${s.tasks.map((t, j) => `<tr><td class="c">${j + 1}</td><td>${esc(t.name)}</td><td class="c${t.mis ? ' wr' : ''}">${t.mis}</td></tr>`).join('')}</tbody></table>
+    <h2>الأخطاء والتغذية الراجعة</h2>
+    ${wrongs.length ? wrongs.map((w, j) => `<div class="li"><span class="n">${j + 1}</span><div><b>${esc(w.task)}${w.t ? ` · الإجابة: <code>${esc(w.t)}</code>` : ''}</b><div class="msg">${fmt(w.msg)}</div></div></div>`).join('') : '<p class="none">لا توجد أخطاء في هذه المحطة.</p>'}
+    ${tips.length ? `<h2>ما الذي تراجعه</h2>${tips.map(t => `<div class="li"><span class="n dot"></span><div>${fmt(t)}</div></div>`).join('')}` : ''}
+    ${finalCode(i)}${rfoot}</div>`;
+}
+function summaryHTML(idx){
+  const tm = idx.reduce((a, i) => a + S[i].mistakes, 0), tc = idx.reduce((a, i) => a + S[i].tasks.length, 0), pts = idx.reduce((a, i) => a + S[i].pts, 0), st = idx.reduce((a, i) => a + starsOf(S[i]), 0), g = grade(Math.round(tm / idx.length));
+  return `<div class="rep">${rhead('تقرير شامل للمحطات المكتملة')}
+    <div class="meta"><div><b>اسم الطالب:</b> ${esc(NAME)}</div><div><b>تاريخ التقرير:</b> ${esc(fmtDate(Date.now()))}</div><div><b>المحطات المكتملة:</b> ${idx.length} من ${ST.length}</div><div><b>مجموع النقاط:</b> ${pts}</div></div>
+    <div class="rs"><div><span>المحطات</span><b>${idx.length}</b></div><div><span>خطوات صحيحة</span><b>${tc}</b></div><div><span>المحاولات الخاطئة</span><b>${tm}</b></div><div><span>الدقة</span><b>${Math.round(tc / (tc + tm) * 100)}%</b></div><div><span>النجوم</span><b>${st} من ${idx.length * 3}</b></div></div>
+    <div class="grade ${g[0]}"><b>التقدير العام: ${g[1]}</b>${esc(g[2])}</div>
+    <h2>ملخص المحطات</h2><table><thead><tr><th>المحطة</th><th>الخطوات</th><th>الأخطاء</th><th>الدقة</th><th>النقاط</th><th>النجوم</th><th>المدة</th></tr></thead><tbody>
+    ${idx.map(i => `<tr><td>${i + 1}. ${esc(ST[i].title)}</td><td class="c">${S[i].tasks.length}</td><td class="c${S[i].mistakes ? ' wr' : ''}">${S[i].mistakes}</td><td class="c">${accOf(S[i])}%</td><td class="c">${S[i].pts}</td><td class="c" style="color:#c98a00">${starTxt(starsOf(S[i]))}</td><td class="c">${esc(fmtDur(S[i].t1 - S[i].t0))}</td></tr>`).join('')}
+    </tbody></table><p style="margin-top:12px">تفاصيل كل محطة في الصفحات التالية.</p>${rfoot}</div>`;
+}
+function cutAt(cv, y0, maxH, marks){ const lim = y0 + maxH; if (lim >= cv.height) return cv.height;
+  const okm = marks.filter(m => m > y0 + maxH * 0.45 && m <= lim); return okm.length ? Math.max(...okm) : lim; }
+async function makePdf(idx){
+  if (!window.html2canvas || !window.jspdf) throw new Error('nolib');
+  const pdf = new window.jspdf.jsPDF({ unit:'pt', format:'a4' }), PW = pdf.internal.pageSize.getWidth(), PH = pdf.internal.pageSize.getHeight();
+  const blocks = idx.length > 1 ? [summaryHTML(idx), ...idx.map(i => stationHTML(i, false))] : [stationHTML(idx[0], true)];
+  let first = true; try { await document.fonts.ready; } catch (_) {}
+  for (const html of blocks){
+    $("stage").innerHTML = html; const root = $("stage").firstElementChild, top0 = root.getBoundingClientRect().top, kids = [...root.children], marks = [];
+    kids.forEach((el, j) => { if (j && kids[j - 1].tagName !== 'H2') marks.push(el.getBoundingClientRect().top - top0); });
+    root.querySelectorAll('tbody tr, .li').forEach(el => marks.push(el.getBoundingClientRect().top - top0));
+    const cv = await html2canvas(root, { scale:2, backgroundColor:'#ffffff', logging:false }), k = cv.width / PW;
+    for (let y = 0; y < cv.height;){ const off = y ? 30 : 0, pageH = Math.floor((PH - off - (y ? 10 : 0)) * k);
+      const y2 = cutAt(cv, y, pageH, marks.map(m => Math.round(m * 2) - 6)), h = y2 - y, c = document.createElement('canvas'); c.width = cv.width; c.height = h;
+      const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, h); cx.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+      if (!first) pdf.addPage(); first = false; pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, off, PW, h / k); y = y2; }
+  }
+  $("stage").innerHTML = ''; return pdf.output('blob');
+}
+const fileName = t => `تقرير ${NAME} - ${t}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
+async function saveBlob(blob, name){
+  if (DL){ try { await DL.save({ filename:name, data:blob }); return 'تم حفظ التقرير.'; }
+    catch (e){ if (e && e.code === 'declined') return 'لم يُحفظ التقرير لأنك ألغيت الحفظ. اضغط الزر مرة أخرى متى أردت.'; if (e && e.code === 'rate_limited') return 'انتظر لحظة ثم اضغط الزر مرة أخرى.'; } }
+  const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000); return 'تم تنزيل التقرير. ستجده في مجلد التنزيلات.';
+}
+function printFallback(idx){ $("printArea").innerHTML = idx.length > 1 ? [summaryHTML(idx), ...idx.map(i => stationHTML(i, false))].join('') : stationHTML(idx[0], true);
+  document.body.classList.add('printing'); try { window.print(); } catch (_) {}
+  setTimeout(() => { document.body.classList.remove('printing'); $("printArea").innerHTML = ''; }, 800); }
+async function prepare(i){ const s = S[i]; s.pst = 'busy'; s.pmsg = ''; if (i === cur) renderBench();
+  try { s.pdf = await makePdf([i]); s.pst = 'ready'; s.pmsg = 'التقرير جاهز. اضغط «تحميل تقرير PDF» لحفظه.'; }
+  catch (e){ s.pst = 'fail'; s.pmsg = 'تعذّر إنشاء ملف PDF، وغالبًا السبب أن الجهاز غير متصل بالإنترنت. اضغط «طباعة التقرير» واختر «حفظ بصيغة PDF».'; }
+  if (i === cur) renderBench(); }
+async function saveReport(i){ const s = S[i]; if (s.pst === 'fail'){ printFallback([i]); return; } if (s.pst !== 'ready') return;
+  s.pmsg = await saveBlob(s.pdf, fileName(ST[i].title)); if (i === cur){ const el = $("repst"); if (el) el.textContent = s.pmsg; } }
+async function saveAll(btn){ const idx = S.map((x, i) => x.done ? i : -1).filter(i => i >= 0); if (!idx.length) return;
+  const old = btn.textContent; btn.disabled = true; btn.textContent = 'جارٍ تجهيز التقرير…';
+  try { const b = await makePdf(idx); await saveBlob(b, fileName('كل المحطات')); } catch (e){ printFallback(idx); }
+  btn.disabled = false; btn.textContent = old; }
+
+
+/* ---------- solution engine: types the worked solution like a computer screen ---------- */
+const fillCode = (P, filled) => P.code.map(l => l.replace(/\{(\d)\}/g, (_, b) => filled ? P.blanks[b].ans : P.blanks[b].ans));
+function codeSteps(lines, narr){
+  const steps = []; lines.forEach((ln, i) => { if (narr[i] != null || !steps.length) steps.push({ say:narr[i] || 'نبدأ الكود.', lines:[], kind:'code' }); steps.at(-1).lines.push(ln); }); return steps;
+}
+function solFor(i){
+  const key = ST[i].key, d = S[i].d;
+  if (key === 'bin'){ const T = d.targets[Math.min(d.r, d.targets.length - 1)]; let rem = T; const st = [{ say:`نريد كتابة ${T} بالثنائي. نبدأ بأكبر قيمة بت لا تتجاوز العدد، ثم نكمل بالباقي.`, kind:'note', lines:[`target = ${T}`, ''] }];
+    for (let k = 7; k >= 0; k--){ const p = 1 << k; if (p <= rem){ st.push({ say:`${rem} أكبر من ${p} أو يساويه، فنضيء البت ${k} (قيمته ${p}) ويبقى ${rem - p}.`, kind:'note', lines:[`${String(rem).padStart(3)} - ${String(p).padStart(3)} = ${String(rem - p).padStart(3)}    bit ${k} = 1`] }); rem -= p; } }
+    st.push({ say:'البتات التي أضأناها تعطينا الرقم الثنائي. الآن أضئها بنفسك في اللوحة واضغط «تحقق».', kind:'out', lines:['', `${T} = ${bin8(T)}`] });
+    return { key:`bin:${d.r}`, title:`كوّن العدد ${T}`, steps:st }; }
+  if (key === 'twos'){ const n = d.nums[Math.min(d.r, d.nums.length - 1)], f = ~n & 255, r = 256 - n;
+    const st = [{ say:`نريد −${n} في 8 بتات. الخطوة الأولى: نكتب ${n} بالثنائي.`, kind:'note', lines:[`${String(n).padStart(4)} = ${bin8(n)}`] },
+      { say:'الخطوة الثانية: نقلب كل بت، فكل 0 يصبح 1 وكل 1 يصبح 0.', kind:'note', lines:[`~${String(n).padEnd(3)} = ${bin8(f)}`] },
+      { say:'الخطوة الثالثة: نضيف 1. نبدأ من اليمين: 0 + 1 = 1، و1 + 1 = 0 ونحمل 1 إلى البت التالي.', kind:'note', lines:['', `   ${bin8(f)}`, ` + 00000001`, ' ----------', `   ${bin8(r)}`] },
+      { say:`النتيجة هي −${n}. لاحظ أن البت الأعلى (رقم 7) صار 1، وهذا يعني أن العدد سالب.`, kind:'out', lines:['', `-${n} = ${bin8(r)}`] }];
+    if (d.step >= 3) st.push({ say:'وعن السؤالين: 8 بتات تعطي 256 قيمة من −128 إلى 127، والبت الأعلى = 1 يعني أن العدد سالب.', kind:'note', lines:['', 'range: -128 .. 127', 'bit 7 = 1  ->  negative'] });
+    return { key:`twos:${d.r}`, title:`اكتب −${n}`, steps:st }; }
+  if (key === 'ops'){ const O = OPS[Math.min(d.k, OPS.length - 1)], A = 6, B = 10, R = O.f(A, B), lab = O.sym === '~' ? '~a   ' : `a ${O.sym} b`;
+    const st = [{ say:`نكتب a = 6${O.sym === '~' ? '' : ' و b = 10'} بالثنائي، ونطبق القاعدة على كل عمود. ${O.name}: ${O.rule}.`, kind:'note', lines:O.sym === '~' ? [`a     = ${bin8(A)}   (6)`] : [`a     = ${bin8(A)}   (6)`, `b     = ${bin8(B)}   (10)`] }];
+    const ab = bitsOf(A), bb = bitsOf(B), rb = bitsOf(R), lines = [];
+    for (let k = 7; k >= 0; k--){ if (O.sym === '~' ? true : (ab[k] || bb[k])) lines.push(O.sym === '~' ? `bit ${k}: ~${ab[k]} = ${rb[k]}` : `bit ${k}: ${ab[k]} ${O.sym} ${bb[k]} = ${rb[k]}`); }
+    st.push({ say:O.sym === '~' ? 'كل بت يُقلب.' : 'الأعمدة التي فيها بت مضاء في a أو b. باقي الأعمدة 0 مع 0.', kind:'note', lines });
+    st.push({ say:`الناتج ${R}. أضئ هذه البتات بنفسك في سطر الناتج واضغط «تحقق».`, kind:'out', lines:['', `${lab} = ${bin8(R)}   (${R})`] });
+    return { key:`ops:${d.k}`, title:`احسب ${O.name}`, steps:st }; }
+  if (key === 'shift'){ const Q = SH[Math.min(d.k, SH.length - 1)];
+    let lines; if (Q.from != null) lines = [`${String(Q.from).padEnd(7)}= ${bin8(Q.from)}`, `${Q.q.padEnd(7)}= ${bin8(Q.to)}`, `${''.padEnd(7)}= ${Q.to}`];
+    else if (/^-8/.test(Q.q)) lines = ['-8      = 11111000', '-8 >> 1 = 11111100   (sign bit copied)', '        = -4'];
+    else lines = ['uint32_t: no sign bit', 'x >> 1 fills with 0 from the left'];
+    return { key:`shift:${d.k}`, title:Q.q, steps:[{ say:'نكتب العدد بالثنائي، ثم نحرك البتات.', kind:'note', lines }, { say:Q.why, kind:'out', lines:['', `answer: ${Q.opts[Q.ans]}`] }] }; }
+  if (key === 'bb'){ const T = BB[Math.min(d.k, BB.length - 1)], xs = [1, 2, 3, 5, 8, 12];
+    return { key:`bb:${d.k}`, title:`الصندوق ${d.k + 1}`, steps:[
+      { say:'نشغّل الصندوق على قيم مختلفة، ونكتب المدخل والمخرج بالثنائي لنرى ماذا يحدث للبتات.', kind:'note', lines:xs.map(x => `x = ${String(x).padStart(2)}  ${bin8(x)}  ->  f = ${String(T.f(x)).padStart(3)}  ${bin10(T.f(x))}`) },
+      ...T.hints.map(h => ({ say:h, kind:'note', lines:[] })),
+      { say:`إذن التعبير المخفي هو ${T.show}. اكتبه بنفسك في خانة التخمين واضغط «تحقق».`, kind:'out', lines:['', `f(x) = ${T.show}`] }] }; }
+  if (key === 'ex'){ const t = EX[Math.min(d.k, EX.length - 1)], smp = exSamples(t);
+    return { key:`ex:${d.k}`, title:`التعبير ${d.k + 1}`, steps:[
+      ...t.hints.map(h => ({ say:h, kind:'note', lines:[] })),
+      { say:'هذا التعبير يحقق المطلوب. نجربه على أمثلة:', kind:'code', lines:[t.alts[0] + ';'] },
+      { say:`يعطي الناتج المطلوب في كل الأمثلة. اكتبه بنفسك في الخانة${t.alts.length > 1 ? '، أو جرّب حلًا آخر' : ''}.`, kind:'out', lines:smp.map(r => `${t.vars.map(v => `${v} = ${r[v]}`).join(', ')}  ->  ${t.ref(r)}`) }] }; }
+  if (key === 'code'){ const L = fillCode(CF.print);
+    const st = codeSteps(L, { 0:'نضيف مكتبة الإدخال والإخراج.', 3:'دالة printBits تطبع البتات الثمانية للعدد x.', 4:'نمرّ على البتات من البت 7 نزولًا إلى 0، حتى يُطبع البت الأعلى أولًا.', 5:'`x >> i` تنزل البت رقم i إلى أقصى اليمين، و`& 1` تبقيه وحده، فيُطبع 0 أو 1.', 6:'بعد البتات الثمانية ننتقل إلى سطر جديد.', 9:'في البرنامج الرئيسي: a = 6 و b = 10، ثم نطبع ناتج كل عملية.', 14:'`~a` تقلب كل البتات، والتحويل إلى `unsigned char` يُظهر آخر 8 بتات.' });
+    st.push({ say:'عند تشغيل البرنامج يُطبع:', kind:'out', lines:['', '$ ./bits', ...[6 & 10, 6 | 10, 6 ^ 10, ~6 & 255, 6 << 1, 10 >> 1].map(bin8)] });
+    return { key:'code', title:'printBits', steps:st }; }
+  if (key === 'prob'){ const p = d.part, P = CF[p], L = fillCode(P);
+    if (p === 'bact'){ const st = codeSteps(L, { 0:'نضيف المكتبة.', 4:'عدّاد يبدأ من 0، ونقرأ x.', 6:'ما دام في x بتات نكرر:', 7:'`x & 1` تعطي آخر بت، فنضيفه إلى العدّاد.', 8:'`x >> 1` تحذف آخر بت، فنفحص البت الذي بعده.', 10:'نطبع عدد البتات المضاءة.' });
+      st.push({ say:'نتتبع البرنامج على x = 5:', kind:'out', lines:['', 'x = 5 (101)  cnt = 1', 'x = 2 (10)   cnt = 1', 'x = 1 (1)    cnt = 2', 'x = 0  stop  ->  2'] });
+      return { key:'prob:bact', title:P.title, steps:st }; }
+    const st = codeSteps(L, { 0:'نضيف المكتبة.', 4:'نقرأ عدد الدورات n وزواياها.', 9:'نجرب كل قناع mask من 0 إلى 2 أس n ناقص 1. البت i = 1 يعني أن الدوران i مع العقارب.', 10:'نحسب مجموع الزوايا حسب اتجاه كل دوران.', 12:'`(mask >> i) & 1` تقرأ اتجاه الدوران i.', 17:'إذا كان المجموع من مضاعفات 360 فالقفل عاد إلى 0.', 22:'إذا لم ينجح أي احتمال نطبع NO.' });
+    st.push({ say:'نتتبع البرنامج على المثال 10 و20 و30:', kind:'out', lines:['', 'mask 000: -10 -20 -30 = -60', 'mask 001: +10 -20 -30 = -40', 'mask 010: -10 +20 -30 = -20', 'mask 011: +10 +20 -30 = 0  ->  YES'] });
+    return { key:'prob:lock', title:P.title, steps:st }; }
+  if (key === 'br'){ const k = Math.min(d.k, BR.length - 1), t = BR[k], tries = [[{x:8},{x:5}],[{x:5,i:0},{x:4,i:1}],[{x:100},{x:255}],[{x:4},{x:7}]][k], brk = [{x:0},{x:2,i:1},{x:256},{x:-3}][k];
+    const row = e => `${Object.keys(e).map(v => `${v} = ${e[v]}`).join(', ').padEnd(14)}  correct: ${t.show(t.good(e)).padEnd(5)}  suspect: ${t.show(t.bad(e))}`;
+    return { key:`br:${k}`, title:t.title, steps:[
+      { say:'هذا هو الحل المشكوك فيه:', kind:'code', lines:t.code },
+      { say:'نجرب قيمًا عادية أولًا، فينجح الحل فيها:', kind:'note', lines:['', ...tries.map(row)] },
+      ...t.hints.map(h => ({ say:h, kind:'note', lines:[] })),
+      { say:`وجدنا الثغرة. ${t.why} أدخل هذه القيمة بنفسك واضغط «شغّل الحلين».`, kind:'out', lines:['', row(brk) + '   <- broken'] }] }; }
+  if (key === 'mem'){ const M = MEM[d.snip], nar = d.snip === 'print' ? { 0:'دالة تستقبل العدد x.', 1:'نمرّ على البتات من 7 نزولًا إلى 0.', 2:'ننزل البت رقم i إلى اليمين، ونبقيه وحده بـ `& 1`، ونطبعه.', 3:'بعد الحلقة نطبع سطرًا جديدًا.' } : { 0:'عدّاد يبدأ من 0.', 1:'نكرر ما دام x أكبر من 0.', 2:'نضيف آخر بت إلى العدّاد.', 3:'نحذف آخر بت بالإزاحة يمينًا.' };
+    return { key:`mem:${d.snip}`, title:M.name, steps:codeSteps(M.full, nar) }; }
+}
+let TP = { run:0, paused:false, speed:1, skip:false, sol:null };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function hold(id){ while (TP.paused && id === TP.run) await sleep(100); }
+async function pause(ms, id){ const end = Date.now() + ms; while (Date.now() < end && !TP.skip && id === TP.run){ await sleep(40); await hold(id); } }
+async function play(){
+  const id = ++TP.run, sol = TP.sol, scr = $("svScreen"); TP.skip = false; TP.paused = false; scr.innerHTML = ''; $("svPause").textContent = 'إيقاف مؤقت';
+  for (let k = 0; k < sol.steps.length; k++){
+    if (id !== TP.run) return; const st = sol.steps[k];
+    $("svStep").textContent = `الخطوة ${k + 1} من ${sol.steps.length}`; $("svSay").innerHTML = fmt(st.say);
+    for (const ln of st.lines){
+      const row = document.createElement('div'); row.className = 'ln ' + st.kind + ' typing'; scr.appendChild(row);
+      for (let j = 1; j <= ln.length; j++){ if (id !== TP.run) return; await hold(id); if (TP.skip){ break; } row.textContent = ln.slice(0, j); scr.scrollTop = scr.scrollHeight; if (ln[j - 1] !== ' ') await sleep(26 / TP.speed); }
+      row.classList.remove('typing'); row.innerHTML = ln ? (st.kind === 'code' ? hl(ln) : esc(ln)) : '&nbsp;'; scr.scrollTop = scr.scrollHeight;
+      await pause(90 / TP.speed, id);
+    }
+    await pause((st.lines.length ? 900 : 2200) / TP.speed, id);
+  }
+  if (id !== TP.run) return;
+  const end = document.createElement('div'); end.className = 'ln typing'; end.innerHTML = '&nbsp;'; scr.appendChild(end);
+  $("svStep").textContent = 'انتهى الحل';
+}
+function openSol(){
+  const s = S[cur]; TP.sol = solFor(cur); s.seen = s.seen || {};
+  $("svT").textContent = `محرك الحلول · ${TP.sol.title}`; $("solv").hidden = false;
+  const free = s.done || s.seen[TP.sol.key];
+  $("svConfirm").hidden = !!free; $("svMain").hidden = !free;
+  if (free) play(); else $("svYes").focus();
+}
+function closeSol(){ TP.run++; $("solv").hidden = true; }
+$("svYes").addEventListener('click', () => { const s = S[cur]; s.seen[TP.sol.key] = 1; s.sol = (s.sol || 0) + 1; s.pts = Math.max(0, s.pts - 5); streak = 0;
+  s.log.unshift({ ok:false, task:'شاهد الحل: ' + TP.sol.title, t:'', msg:'استخدم الطالب محرك الحلول لهذه الخطوة.', sol:true });
+  renderHud(); renderSide(); $("svConfirm").hidden = true; $("svMain").hidden = false; play(); });
+$("svNo").addEventListener('click', closeSol);
+$("svX").addEventListener('click', closeSol); $("svClose").addEventListener('click', closeSol);
+$("svPause").addEventListener('click', () => { TP.paused = !TP.paused; $("svPause").textContent = TP.paused ? 'متابعة' : 'إيقاف مؤقت'; });
+$("svSpeed").addEventListener('click', () => { TP.speed = TP.speed === 1 ? 2 : TP.speed === 2 ? 4 : 1; $("svSpeed").textContent = `السرعة ×${TP.speed}`; });
+$("svSkip").addEventListener('click', () => { TP.skip = true; TP.paused = false; });
+$("svReplay").addEventListener('click', () => play());
+$("solv").addEventListener('click', e => { if (e.target.id === 'solv') closeSol(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$("solv").hidden) closeSol(); });
+$("fab").addEventListener('click', openSol);
+
+askName();
+go(0);
+}
+</script>
+</body>
+</html>
